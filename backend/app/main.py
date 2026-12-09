@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -25,14 +26,17 @@ app.add_middleware(
 for r in (auth.router, teams.router, tasks.router, ai.router, stats.router):
     app.include_router(r)
 
+
 @app.on_event("startup")
 async def startup():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
+
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
 
 # ВЕБСОКЕТ ЭНДПОИНТ
 @app.websocket("/ws/teams/{team_id}")
@@ -44,11 +48,13 @@ async def websocket_endpoint(websocket: WebSocket, team_id: str):
     except WebSocketDisconnect:
         manager.disconnect(team_id, websocket)
 
+
 # СТАТИКА
-app.mount("/static", StaticFiles(directory="static"), name="static")
+os.makedirs("static/uploads", exist_ok=True)
 app.mount("/static/uploads", StaticFiles(directory="static/uploads"), name="uploads")
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
 
 @app.get("/")
 async def serve_index():
     return FileResponse("static/index.html")
-
