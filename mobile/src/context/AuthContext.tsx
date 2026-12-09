@@ -35,8 +35,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+  try {
     await storage.removeToken();
+  } finally {
     setToken(null);
+  }
   }, []);
 
   const value = useMemo(
