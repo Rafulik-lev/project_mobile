@@ -1,0 +1,19 @@
+# секреты
+.env
+**/.env
+
+# мобильное приложение
+node_modules/
+.expo/
+
+# бэкенд
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# лишнее
+*.zip
+*.back
+*.bak
+

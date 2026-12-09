@@ -1,0 +1,1 @@
+export { useTeam as useTeams } from '@/context/TeamContext';

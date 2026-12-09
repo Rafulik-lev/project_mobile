@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Task Manager</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/frappe-gantt/0.6.1/frappe-gantt.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/frappe-gantt/0.6.1/frappe-gantt.min.js"></script>
+    
+    <style>
+        :root {
+            --primary: #4F46E5; --primary-hover: #4338ca;
+            --bg: #f3f4f6; --sidebar: #1f2937; --sidebar-text: #e5e7eb;
+            --card: #ffffff; --text: #1f2937; --muted: #6b7280;
+            --border: #e5e7eb; --input-bg: #ffffff;
+            --danger: #ef4444; --warning: #f59e0b; --success: #10b981;
+        }
+        [data-theme="dark"] {
+            --bg: #111827; --sidebar: #030712; --sidebar-text: #e5e7eb;
+            --card: #1f2937; --text: #f9fafb; --muted: #9ca3af;
+            --border: #374151; --input-bg: #1f2937;
+        }
+        body { font-family: system-ui, sans-serif; margin: 0; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+        .hidden { display: none !important; }
+        
+        #login-screen { display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; padding: 20px; box-sizing: border-box; }
+        .login-box { background: var(--card); padding: 40px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 100%; max-width: 350px; }
+        
+        #app-screen { display: flex; width: 100%; height: 100%; }
+        .sidebar { width: 260px; background: var(--sidebar); color: var(--sidebar-text); display: flex; flex-direction: column; flex-shrink: 0; }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid #374151; }
+        .team-list { list-style: none; padding: 0; margin: 0; overflow-y: auto; flex-grow: 1; }
+        .team-list li { padding: 15px 20px; cursor: pointer; border-bottom: 1px solid #374151; }
+        .team-list li:hover { background: #374151; }
+        .team-list li.active { background: var(--primary); color: white; border-left: 4px solid white; }
+        .sidebar-footer { padding: 20px; border-top: 1px solid #374151; }
+        
+        .main-content { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; width: 100%; }
+        .topbar { padding: 15px 30px; background: var(--card); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .mobile-menu-btn { display: none; background: none; border: none; font-size: 24px; cursor: pointer; padding: 0; width: auto; color: var(--text); }
+        .content-pane { padding: 30px; overflow-y: auto; flex-grow: 1; display: flex; gap: 20px; flex-wrap: wrap; align-content: flex-start; }
+        
+        .card { background: var(--card); padding: 20px; border-radius: 10px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); width: 100%; }
+        .card h3 { margin-top: 0; font-size: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 15px;}
+        input, select, textarea { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; font-family: inherit; font-size: 14px; background: var(--input-bg); color: var(--text); }
+        button { width: 100%; padding: 10px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; font-size: 14px;}
+        button:hover { background: var(--primary-hover); }
+        .btn-sm { padding: 5px 10px; font-size: 12px; width: auto; }
+        .btn-danger { background: var(--danger); }
+        .btn-success { background: var(--success); }
+        
+        .kanban-board { display: flex; gap: 20px; width: 100%; overflow-x: auto; padding-bottom: 20px;}
+        .kanban-col { flex: 1; min-width: 280px; background: var(--bg); border-radius: 8px; padding: 10px; border: 1px solid var(--border); min-height: 200px; }
+        .kanban-col h4 { margin: 0 0 10px 0; padding-bottom: 10px; border-bottom: 2px solid var(--border); color: var(--muted); text-transform: uppercase; font-size: 12px;}
+        .task-card { background: var(--card); padding: 12px; border-radius: 6px; margin-bottom: 10px; border-left: 4px solid var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.05); font-size: 14px; cursor: grab; position: relative;}
+        .task-card.priority-high { border-left-color: var(--danger); }
+        .task-card.priority-medium { border-left-color: var(--warning); }
+        .task-card.priority-low { border-left-color: var(--success); }
+        .task-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 8px;}
+        
+        .avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: var(--primary); margin-right: 5px; vertical-align: middle;}
+        .avatar-lg { width: 80px; height: 80px; }
+        
+        .skeleton { background: var(--border); border-radius: 6px; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; justify-content: center; align-items: center; }
+        .modal-overlay.open { display: flex; }
+        .modal-box { background: var(--card); padding: 30px; border-radius: 12px; width: 100%; max-width: 400px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+        .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+        .modal-actions button { flex: 1; }
+        
+        #task-drawer { display: none; position: fixed; top: 0; right: 0; width: 450px; height: 100%; background: var(--card); box-shadow: -4px 0 15px rgba(0,0,0,0.1); z-index: 1000; flex-direction: column; }
+        #task-drawer.open { display: flex; }
+        #drawer-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); z-index: 999; }
+        #drawer-overlay.open { display: block; }
+        .drawer-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .drawer-body { padding: 20px; overflow-y: auto; flex-grow: 1; }
+        .drawer-footer { padding: 20px; border-top: 1px solid var(--border); }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px;}
+        th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+        th { color: var(--muted); font-weight: 500;}
+        
+        #calendar-view { width: 100%; height: calc(100vh - 200px); background: var(--card); padding: 20px; border-radius: 10px; }
+        
+        .gantt .bar-high { fill: #ef4444 !important; }
+        .gantt .bar-normal { fill: #4F46E5 !important; }
+        
+        .notif-item { padding: 10px; border-bottom: 1px solid var(--border); cursor: pointer; }
+        .notif-item:hover { background: var(--bg); }
+        .notif-item.unread { background: #e0e7ff; }
+        [data-theme="dark"] .notif-item.unread { background: #3730a3; }
+
+        @media (max-width: 768px) {
+            .sidebar { position: absolute; height: 100%; z-index: 100; transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .mobile-menu-btn { display: block; }
+            .content-pane { padding: 15px; flex-direction: column; }
+            .kanban-board { flex-direction: column; }
+            .kanban-col { min-width: 100%; }
+            #task-drawer { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Модалки -->
+    <div id="modal-prompt" class="modal-overlay">
+        <div class="modal-box">
+            <h3 id="modal-prompt-title">Введите значение</h3>
+            <input type="text" id="modal-prompt-input" placeholder="Введите текст...">
+            <div class="modal-actions">
+                <button onclick="closeModal('prompt', null)" class="btn-danger">Отмена</button>
+                <button onclick="closeModal('prompt', 'ok')" class="btn-success">ОК</button>
+            </div>
+        </div>
+    </div>
+    <div id="modal-confirm" class="modal-overlay">
+        <div class="modal-box">
+            <h3 id="modal-confirm-title">Подтверждение</h3>
+            <p id="modal-confirm-text" style="color: var(--muted);">Вы уверены?</p>
+            <div class="modal-actions">
+                <button onclick="closeModal('confirm', false)" class="btn-danger">Отмена</button>
+                <button onclick="closeModal('confirm', true)" class="btn-success">ОК</button>
+            </div>
+        </div>
+    </div>
+    <div id="modal-profile" class="modal-overlay">
+        <div class="modal-box" style="max-width: 450px;">
+            <h3>Мой профиль</h3>
+            <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 20px;">
+                <img id="profile-avatar-preview" src="" class="avatar avatar-lg">
+                <div>
+                    <input type="file" id="avatar-upload" style="display: none;" onchange="uploadAvatar()">
+                    <button class="btn-sm" onclick="document.getElementById('avatar-upload').click()">Сменить аватарку</button>
+                </div>
+            </div>
+            <label>ФИО</label>
+            <input type="text" id="profile-name" placeholder="Ваше имя">
+            <label>Контакт (телефон/telegram)</label>
+            <input type="text" id="profile-contact" placeholder="@username">
+            <label>Часовой пояс</label>
+            <select id="profile-timezone">
+                <option value="Europe/Moscow">Москва (UTC+3)</option>
+                <option value="Asia/Yekaterinburg">Екатеринбург (UTC+5)</option>
+                <option value="Asia/Novosibirsk">Новосибирск (UTC+7)</option>
+                <option value="UTC">UTC</option>
+            </select>
+            <label>Новый пароль (оставьте пустым)</label>
+            <input type="password" id="profile-password" placeholder="••••••••">
+            
+            <h4 style="margin-top:20px; border-top:1px solid var(--border); padding-top:10px;">Уведомления</h4>
+            <label style="display:flex; align-items:center; gap:10px; margin-bottom:5px;">
+                <input type="checkbox" id="profile-notify-assigned" style="width:auto;"> Назначение задачи
+            </label>
+            <label style="display:flex; align-items:center; gap:10px; margin-bottom:5px;">
+                <input type="checkbox" id="profile-notify-status" style="width:auto;"> Смена статуса
+            </label>
+            <label style="display:flex; align-items:center; gap:10px; margin-bottom:5px;">
+                <input type="checkbox" id="profile-notify-deadline" style="width:auto;"> Напоминания о дедлайне
+            </label>
+
+            <div class="modal-actions">
+                <button onclick="closeModal('profile', null)" class="btn-danger">Закрыть</button>
+                <button onclick="saveProfile()" class="btn-success">Сохранить</button>
+            </div>
+        </div>
+    </div>
+    <div id="modal-notifications" class="modal-overlay">
+        <div class="modal-box" style="max-width: 500px;">
+            <h3>Уведомления и Дедлайны</h3>
+            <div id="notif-list" style="max-height: 400px; overflow-y: auto;"></div>
+            <div class="modal-actions">
+                <button onclick="closeModal('notifications', null)" class="btn-success">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" style="position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px;"></div>
+
+    <!-- Вход -->
+    <div id="login-screen">
+        <div class="login-box">
+            <h2 style="text-align: center; margin-top:0;">Вход в систему</h2>
+            <input type="email" id="login-email" placeholder="Email" value="admin@test.com">
+            <input type="password" id="login-password" placeholder="Пароль" value="password123">
+            <button onclick="doLogin()">Войти</button>
+            <p id="login-error" style="color:red; font-size:12px; text-align:center;"></p>
+        </div>
+    </div>
+
+    <!-- Приложение -->
+    <div id="app-screen" class="hidden">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header"><h2>Мои команды</h2></div>
+            <div style="padding: 10px 20px;">
+                <select id="project-status-filter" onchange="loadTeams()" style="margin-bottom:0; font-size:12px; padding:5px;">
+                    <option value="">Все проекты</option>
+                    <option value="active">Активные</option>
+                    <option value="completed">Завершенные</option>
+                    <option value="archived">Архив</option>
+                </select>
+            </div>
+            <ul class="team-list" id="team-list"></ul>
+            <div class="sidebar-footer">
+                <input type="text" id="new-team-name" placeholder="Новая команда...">
+                <input type="datetime-local" id="new-team-end" style="margin-top:5px; font-size:12px;">
+                <button onclick="createTeam()" class="btn-success">Создать</button>
+                <button onclick="logout()" class="btn-danger" style="margin-top:10px;">Выйти</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="topbar">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+                    <h1 id="current-team-title">Выберите команду</h1>
+                </div>
+                <div style="display: flex; gap: 15px; align-items: center;">
+                    <!-- КНОПКА УВЕДОМЛЕНИЙ (ВСЕГДА ВИДНА) -->
+                    <button onclick="showNotifications()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text); position: relative; width: auto;">
+                        🔔
+                        <span id="notif-badge" style="position: absolute; top: -5px; right: -5px; background: var(--danger); color: white; border-radius: 50%; padding: 2px 6px; font-size: 10px;" class="hidden">0</span>
+                    </button>
+                    
+                    <button onclick="openProfile()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text);">👤</button>
+                    <button onclick="toggleTheme()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text);">🌓</button>
+                </div>
+            </div>
+            <div class="content-pane" id="content-pane"></div>
+        </div>
+    </div>
+
+    <!-- Панель задачи -->
+    <div id="drawer-overlay" onclick="closeDrawer()"></div>
+    <div id="task-drawer">
+        <div class="drawer-header">
+            <h3 id="drawer-title" style="margin:0;">Задача</h3>
+            <button onclick="closeDrawer()" style="background:none; border:none; font-size:24px; width:auto; color:var(--text); cursor:pointer;">✖</button>
+        </div>
+        <div class="drawer-body" id="drawer-content"></div>
+        <div class="drawer-footer">
+            <textarea id="comment-input" placeholder="Написать комментарий (используйте @username)..." rows="3"></textarea>
+            <button onclick="addComment()">Отправить</button>
+        </div>
+    </div>
+
+<script>
+    const API = "";
+    let token = localStorage.getItem('token');
+    let currentTeamId = null;
+    window.currentTab = 'tasks';
+    window.isOwner = false;
+    window.myPermissions = {};
+    window.currentUpcoming = [];
+    let ws;
+    let modalResolver = null;
+    let sortables = [];
+    let calendarInstance = null;
+    let notifInterval = null;
+
+    function setTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('theme', theme);
+    }
+    setTheme(localStorage.getItem('theme') || 'light');
+    function toggleTheme() { setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
+    function toggleSidebar() { 
+        const sb = document.getElementById('sidebar');
+        if (sb) sb.classList.toggle('open'); 
+    }
+
+    // --- МОДАЛКИ ---
+    function showPrompt(title, defaultValue = "") {
+        return new Promise((resolve) => {
+            document.getElementById('modal-prompt-title').textContent = title;
+            document.getElementById('modal-prompt-input').value = defaultValue;
+            document.getElementById('modal-prompt').classList.add('open');
+            modalResolver = resolve;
+            setTimeout(() => {
+                const inp = document.getElementById('modal-prompt-input');
+                if (inp) inp.focus();
+            }, 100);
+        });
+    }
+    function showConfirm(title, text = "Вы уверены?") {
+        return new Promise((resolve) => {
+            document.getElementById('modal-confirm-title').textContent = title;
+            document.getElementById('modal-confirm-text').textContent = text;
+            document.getElementById('modal-confirm').classList.add('open');
+            modalResolver = resolve;
+        });
+    }
+    function closeModal(type, value) {
+        if (type === 'prompt') document.getElementById('modal-prompt').classList.remove('open');
+        if (type === 'confirm') document.getElementById('modal-confirm').classList.remove('open');
+        if (type === 'profile') document.getElementById('modal-profile').classList.remove('open');
+        if (type === 'notifications') document.getElementById('modal-notifications').classList.remove('open');
+        if (modalResolver) { modalResolver(value); modalResolver = null; }
+    }
+    const promptInput = document.getElementById('modal-prompt-input');
+    if (promptInput) {
+        promptInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') closeModal('prompt', 'ok');
+            if (e.key === 'Escape') closeModal('prompt', null);
+        });
+    }
+
+    // --- ПРОФИЛЬ ---
+    async function openProfile() {
+        const me = await api('/api/auth/me');
+        document.getElementById('profile-name').value = me.full_name;
+        document.getElementById('profile-contact').value = me.contact_info || '';
+        document.getElementById('profile-timezone').value = me.timezone || 'Europe/Moscow';
+        document.getElementById('profile-password').value = '';
+        
+        document.getElementById('profile-notify-assigned').checked = me.notify_assigned;
+        document.getElementById('profile-notify-status').checked = me.notify_status;
+        document.getElementById('profile-notify-deadline').checked = me.notify_deadline;
+        
+        const avatarImg = document.getElementById('profile-avatar-preview');
+        const fallbackUrl = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(me.full_name)}`;
+        if (avatarImg) {
+            avatarImg.src = me.avatar_url || fallbackUrl;
+            avatarImg.onerror = () => { avatarImg.src = fallbackUrl; };
+        }
+        
+        document.getElementById('modal-profile').classList.add('open');
+    }
+
+    async function saveProfile() {
+        const payload = {
+            full_name: document.getElementById('profile-name').value,
+            contact_info: document.getElementById('profile-contact').value,
+            timezone: document.getElementById('profile-timezone').value,
+            notify_assigned: document.getElementById('profile-notify-assigned').checked,
+            notify_status: document.getElementById('profile-notify-status').checked,
+            notify_deadline: document.getElementById('profile-notify-deadline').checked
+        };
+        const pass = document.getElementById('profile-password').value;
+        if (pass) payload.password = pass;
+        
+        try {
+            await api('/api/auth/me', 'PATCH', payload);
+            alert("Профиль обновлен!");
+            closeModal('profile', null);
+            location.reload();
+        } catch (e) { alert(e.message); }
+    }
+
+    async function uploadAvatar() {
+        const fileInput = document.getElementById('avatar-upload');
+        if (!fileInput.files.length) return;
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        try {
+            const res = await fetch(`${API}/api/auth/me/avatar`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+                body: formData
+            });
+            const data = await res.json();
+            const fallbackUrl = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(data.full_name)}`;
+            const avatarImg = document.getElementById('profile-avatar-preview');
+            if (avatarImg) {
+                avatarImg.src = data.avatar_url || fallbackUrl;
+                avatarImg.onerror = () => { avatarImg.src = fallbackUrl; };
+            }
+            alert("Аватарка загружена!");
+        } catch (e) { alert(e.message); }
+    }
+
+    // --- API ---
+    async function api(endpoint, method = 'GET', body = null, isForm = false) {
+        const headers = {};
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+        if (body && !isForm) headers['Content-Type'] = 'application/json';
+        const res = await fetch(API + endpoint, { method, headers, body: body ? (isForm ? body : JSON.stringify(body)) : null });
+        if (res.status === 401) { logout(); return; }
+        if (!res.ok) { const err = await res.json(); throw new Error(err.detail || "Ошибка"); }
+        return res.json();
+    }
+
+    async function doLogin() {
+        const email = document.getElementById('login-email').value;
+        const pass = document.getElementById('login-password').value;
+        try {
+            try { await api('/api/auth/register', 'POST', { email, full_name: email.split('@')[0], password: pass }); } catch (e) {}
+            const form = new URLSearchParams();
+            form.append('username', email);
+            form.append('password', pass);
+            const data = await api('/api/auth/login', 'POST', form, true);
+            token = data.access_token;
+            localStorage.setItem('token', token);
+            const me = await api('/api/auth/me');
+            localStorage.setItem('userId', me.id);
+            
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            loadTeams(); loadInvitations();
+            startNotificationPolling();
+        } catch (e) { document.getElementById('login-error').textContent = e.message; }
+    }
+
+    function logout() { localStorage.clear(); token = null; location.reload(); }
+    if (token) {
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-screen').classList.remove('hidden');
+        loadTeams(); loadInvitations();
+        startNotificationPolling();
+    }
+
+    // --- УВЕДОМЛЕНИЯ ---
+    function startNotificationPolling() {
+        if (notifInterval) clearInterval(notifInterval);
+        checkNotifications();
+        notifInterval = setInterval(checkNotifications, 10000);
+    }
+
+    async function checkNotifications() {
+        try {
+            const notifs = await api('/api/teams/notifications/my');
+            const badge = document.getElementById('notif-badge');
+            if (!badge) return;
+            if (notifs.length > 0) {
+                badge.textContent = notifs.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        } catch (e) { console.log("Notify error", e); }
+    }
+
+    async function showNotifications() {
+        try {
+            const notifs = await api('/api/teams/notifications/my');
+            const tasksWithDeadlines = await api(`/api/tasks/team/${currentTeamId}/upcoming`);
+            
+            const list = document.getElementById('notif-list');
+            if (!list) return;
+
+            let html = '';
+
+            if (notifs.length > 0) {
+                html += `<h4 style="margin-top:0; color: var(--primary);">Системные уведомления</h4>`;
+                html += notifs.map(n => `
+                    <div class="notif-item ${n.is_read ? '' : 'unread'}" onclick="readNotif('${n.id}')">
+                        ${n.message}<br>
+                        <span style="font-size:11px; color:gray;">${new Date(n.created_at).toLocaleString()}</span>
+                    </div>
+                `).join('');
+            }
+
+            if (tasksWithDeadlines.length > 0) {
+                html += `<h4 style="margin-top:20px; color: var(--danger);">Дедлайны задач</h4>`;
+                html += tasksWithDeadlines.map(t => {
+                    const isOverdue = new Date(t.deadline) < new Date();
+                    const color = isOverdue ? 'var(--danger)' : 'var(--warning)';
+                    return `
+                        <div class="notif-item" onclick="openTask('${t.id}'); closeModal('notifications', null);">
+                            <b>${t.title}</b><br>
+                            <span style="font-size:12px; color: ${color};">
+                                ⏰ ${new Date(t.deadline).toLocaleString('ru-RU')} ${isOverdue ? '(ПРОСРОЧЕНО)' : ''}
+                            </span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            if (!html) {
+                html = '<p>Нет уведомлений</p>';
+            }
+
+            list.innerHTML = html;
+            document.getElementById('modal-notifications').classList.add('open');
+        } catch (e) {
+            console.error(e);
+            alert("Ошибка загрузки уведомлений: " + e.message);
+        }
+    }
+
+    async function readNotif(id) {
+        await api(`/api/teams/notifications/${id}/read`, 'POST');
+        showNotifications();
+    }
+
+    // --- ЗАГРУЗКА ДАННЫХ ---
+    async function loadInvitations() {
+        try {
+            const invs = await api('/api/teams/invitations/my');
+            const cont = document.getElementById('toast-container');
+            const oldInvites = cont.querySelectorAll('.invite-toast');
+            oldInvites.forEach(el => el.remove());
+            if (invs.length === 0) return;
+            invs.forEach(inv => {
+                const toast = document.createElement('div');
+                toast.className = 'card invite-toast';
+                toast.style.cssText = 'width: 350px; border-left: 4px solid #f59e0b; background: var(--card); color: var(--text); margin-bottom: 10px; position: relative;';
+                toast.innerHTML = `
+                    <button onclick="this.parentElement.remove()" style="position: absolute; top: 10px; right: 10px; background: none; border: none; color: var(--muted); cursor: pointer; width: auto; font-size: 16px;">✖</button>
+                    <h3 style="margin-top:0; color:#f59e0b; font-size: 16px;">✉️ Приглашение</h3>
+                    <p style="font-size: 14px; margin: 5px 0;">Вас приглашают в <b>${inv.team_name}</b></p>
+                    <p style="font-size: 12px; color: var(--muted); margin-bottom: 15px;">Роль: ${inv.role.name}</p>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn-sm btn-success" style="flex: 1;" onclick="respondInvite('${inv.id}', true, this)">Принять</button>
+                        <button class="btn-sm btn-danger" style="flex: 1;" onclick="respondInvite('${inv.id}', false, this)">Отклонить</button>
+                    </div>
+                `;
+                cont.appendChild(toast);
+            });
+        } catch (e) { console.log(e); }
+    }
+
+    async function respondInvite(id, accept, btnElement) {
+        try {
+            await api(`/api/teams/invitations/${id}/respond?accept=${accept}`, 'POST'); 
+            if (btnElement) btnElement.closest('.invite-toast').remove();
+            loadInvitations(); loadTeams(); 
+        } catch (e) { alert(e.message); }
+    }
+
+    async function loadTeams() {
+        const statusFilter = document.getElementById('project-status-filter').value;
+        let url = '/api/teams';
+        if (statusFilter) url += `?status=${statusFilter}`;
+        
+        try {
+            const teams = await api(url);
+            const list = document.getElementById('team-list');
+            list.innerHTML = '';
+            teams.forEach(t => {
+                const li = document.createElement('li');
+                li.textContent = t.name;
+                if (t.status === 'archived') li.style.opacity = '0.6';
+                li.onclick = () => selectTeam(t.id, t.name, li, t.owner_id);
+                if (t.id === currentTeamId) li.classList.add('active');
+                list.appendChild(li);
+            });
+        } catch (e) { console.error(e); }
+    }
+
+    async function createTeam() {
+        const name = document.getElementById('new-team-name').value;
+        const endInput = document.getElementById('new-team-end').value;
+        if (!name) return;
+        
+        let end_date = endInput ? new Date(endInput).toISOString() : null;
+        
+        try {
+            await api('/api/teams', 'POST', { name, description: "", end_date });
+            document.getElementById('new-team-name').value = '';
+            loadTeams();
+        } catch (e) { alert(e.message); }
+    }
+
+    async function selectTeam(id, name, li, ownerId) {
+        currentTeamId = id;
+        window.isOwner = ownerId === localStorage.getItem('userId');
+        document.querySelectorAll('.team-list li').forEach(el => el.classList.remove('active'));
+        li.classList.add('active');
+        document.getElementById('current-team-title').textContent = name;
+        window.currentTab = 'tasks';
+        document.getElementById('sidebar').classList.remove('open');
+        connectWebSocket();
+        loadTeamDashboard();
+    }
+
+    function connectWebSocket() {
+        if (!currentTeamId) return;
+        if (ws) ws.close();
+        const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+        ws = new WebSocket(`${protocol}://${window.location.host}/ws/teams/${currentTeamId}`);
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            if (data.type === 'update' && !window.isDragging) loadTeamDashboard();
+        };
+    }
+
+    // --- ДАШБОРД ---
+    async function loadTeamDashboard() {
+        const pane = document.getElementById('content-pane');
+        pane.innerHTML = `
+            <div class="skeleton" style="width: 30%; height: 40px; margin-bottom: 20px;"></div>
+            <div style="display: flex; gap: 20px; width: 100%;">
+                <div class="skeleton" style="width: 300px; height: 400px;"></div>
+                <div class="skeleton" style="flex: 1; height: 400px;"></div>
+            </div>
+        `;
+
+        try {
+            const [tasks, members, roles, upcoming] = await Promise.all([
+                api(`/api/tasks/team/${currentTeamId}`),
+                api(`/api/teams/${currentTeamId}/members`),
+                api(`/api/teams/${currentTeamId}/roles`),
+                api(`/api/tasks/team/${currentTeamId}/upcoming`)
+            ]);
+            
+            window.currentUpcoming = upcoming;
+            
+            const me = members.find(m => m.user_id === localStorage.getItem('userId'));
+            window.myPermissions = (window.isOwner || (me && me.is_owner)) ? 
+                { can_invite: true, can_kick: true, can_create_task: true, can_assign_task: true, can_manage_roles: true, can_view_all_tasks: true, can_edit_tasks: true, can_delete_tasks: true, priority: 1000 } : 
+                (me && me.role ? { ...me.role, priority: me.role.priority } : { can_invite: false, can_kick: false, can_create_task: true, can_assign_task: false, can_manage_roles: false, can_view_all_tasks: false, can_edit_tasks: false, can_delete_tasks: false, priority: 0 });
+
+            window.currentTasks = tasks;
+            window.currentMembers = members;
+            window.currentRoles = roles;
+
+            pane.innerHTML = `
+                <div style="width: 100%;">
+                    <div style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 10px; overflow-x: auto;">
+                        <button class="btn-sm" style="background: ${window.currentTab === 'tasks' ? 'var(--border)' : 'transparent'}; color: ${window.currentTab === 'tasks' ? 'var(--text)' : 'var(--muted)'}; border: none; font-weight: bold; white-space: nowrap;" onclick="switchTab('tasks')">📋 Задачи</button>
+                        <button class="btn-sm" style="background: ${window.currentTab === 'my_tasks' ? 'var(--border)' : 'transparent'}; color: ${window.currentTab === 'my_tasks' ? 'var(--text)' : 'var(--muted)'}; border: none; font-weight: bold; white-space: nowrap;" onclick="switchTab('my_tasks')">📌 Мои задачи</button>
+                        <button class="btn-sm" style="background: ${window.currentTab === 'calendar' ? 'var(--border)' : 'transparent'}; color: ${window.currentTab === 'calendar' ? 'var(--text)' : 'var(--muted)'}; border: none; font-weight: bold; white-space: nowrap;" onclick="switchTab('calendar')">📅 Календарь</button>
+                        <button class="btn-sm" style="background: ${window.currentTab === 'gantt' ? 'var(--border)' : 'transparent'}; color: ${window.currentTab === 'gantt' ? 'var(--text)' : 'var(--muted)'}; border: none; font-weight: bold; white-space: nowrap;" onclick="switchTab('gantt')">📈 Timeline</button>
+                        <button class="btn-sm" style="background: ${window.currentTab === 'members' ? 'var(--border)' : 'transparent'}; color: ${window.currentTab === 'members' ? 'var(--text)' : 'var(--muted)'}; border: none; font-weight: bold; white-space: nowrap;" onclick="switchTab('members')">👥 Участники</button>
+                        ${window.isOwner || window.myPermissions.can_manage_roles ? `<button class="btn-sm" style="background: ${window.currentTab === 'roles' ? 'var(--border)' : 'transparent'}; color: ${window.currentTab === 'roles' ? 'var(--text)' : 'var(--muted)'}; border: none; font-weight: bold; white-space: nowrap;" onclick="switchTab('roles')">🛡️ Роли</button>` : ''}
+                        <button class="btn-sm" style="background: ${window.currentTab === 'analytics' ? 'var(--border)' : 'transparent'}; color: ${window.currentTab === 'analytics' ? 'var(--text)' : 'var(--muted)'}; border: none; font-weight: bold; white-space: nowrap;" onclick="switchTab('analytics')">📊 Аналитика</button>
+                    </div>
+                    <div id="tab-content"></div>
+                </div>
+            `;
+            switchTab(window.currentTab);
+        } catch (e) { pane.innerHTML = `<div style="color:red">Ошибка: ${e.message}</div>`; }
+    }
+
+    function switchTab(tab) {
+        window.currentTab = tab;
+        const content = document.getElementById('tab-content');
+        
+        if (tab === 'tasks') {
+            const canCreate = window.myPermissions.can_create_task;
+            const assigneesHtml = window.currentMembers.map(m => 
+                `<label style="display:flex; align-items:center; gap:5px; font-size:12px; margin-bottom:5px; cursor:pointer;">
+                    <input type="checkbox" class="assignee-checkbox" value="${m.user_id}" style="width:auto; margin:0;"> ${m.full_name}
+                </label>`
+            ).join('');
+
+            content.innerHTML = `
+                <div style="display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap;">
+                    ${canCreate ? `
+                    <div class="card task-form-container" style="flex: 1; min-width: 300px;">
+                        <div class="ai-box">
+                            <h4>✨ ИИ-Помощник</h4>
+                            <textarea id="ai-input" rows="2" placeholder="Опишите задачу текстом"></textarea>
+                            <button onclick="aiParseTask()" class="btn-sm" style="background: #8b5cf6; width: 100%;">Распознать текст</button>
+                        </div>
+                        <h3>Новая задача</h3>
+                        <input type="text" id="task-title" placeholder="Название">
+                        <textarea id="task-desc" placeholder="Описание" rows="2"></textarea>
+                        <select id="task-priority"><option value="low">Низкий</option><option value="medium" selected>Средний</option><option value="high">Высокий</option></select>
+                        <select id="task-scope" style="margin-bottom:10px;" onchange="toggleAssigneeBlock(this.value)">
+                            <option value="local" selected>👤 Локальная</option>
+                            <option value="global">🌍 Глобальная</option>
+                        </select>
+                        <input type="datetime-local" id="task-deadline" required>
+                        <div id="assignee-block" style="margin: 10px 0; background: var(--bg); padding: 10px; border-radius: 6px; max-height: 120px; overflow-y: auto;">
+                            <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: bold; color: var(--muted);">Назначить:</p>
+                            <button class="btn-sm" onclick="autoBalance()" style="background: #8b5cf6; width: 100%; margin-bottom: 5px;">⚖️ Автораспределение</button>
+                            <div style="display: flex; flex-direction: column;">${assigneesHtml}</div>
+                        </div>
+                        <button onclick="addTask()">Создать</button>
+                    </div>` : '<div class="card" style="flex: 1;"><p>Нет прав на создание задач.</p></div>'}
+                    <div style="flex: 2; min-width: 0; width: 100%;">
+                        <div class="filters">
+                            <input type="text" id="filter-search" placeholder="Поиск по названию..." oninput="applyFilters()">
+                            <select id="filter-priority" onchange="applyFilters()">
+                                <option value="">Все приоритеты</option>
+                                <option value="high">Высокий</option>
+                                <option value="medium">Средний</option>
+                                <option value="low">Низкий</option>
+                            </select>
+                            <button class="btn-sm btn-success" onclick="exportCSV()" style="margin-left: auto;">📥 Скачать CSV</button>
+                            ${window.isOwner || window.myPermissions.can_manage_roles ? `<button class="btn-sm" style="background: #f59e0b; color: white;" onclick="openProjectSettings()">⚙️ Настройки проекта</button>` : ''}
+                        </div>
+                        <div class="kanban-board" id="kanban-board"></div>
+                    </div>
+                </div>
+            `;
+            renderKanban(window.currentTasks);
+            initDragAndDrop();
+        } 
+        else if (tab === 'my_tasks') {
+            const myId = localStorage.getItem('userId');
+            const myTasks = window.currentTasks.filter(t => t.assignees.some(a => a.id === myId));
+            
+            content.innerHTML = `
+                <div class="card">
+                    <h3>Мои задачи</h3>
+                    <div style="display: grid; gap: 10px;">
+                        ${myTasks.map(t => `
+                            <div style="padding: 10px; border: 1px solid var(--border); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;" onclick="openTask('${t.id}')">
+                                <div>
+                                    <b>${t.title}</b><br>
+                                    <span style="font-size:12px; color:var(--muted);">${t.team_id === currentTeamId ? 'Текущий проект' : 'Другой проект'}</span>
+                                </div>
+                                <div>
+                                    <span style="color: ${t.deadline && new Date(t.deadline) < new Date() ? 'var(--danger)' : 'var(--muted)'};">
+                                        ${t.deadline ? new Date(t.deadline).toLocaleDateString() : 'Без срока'}
+                                    </span>
+                                </div>
+                            </div>
+                        `).join('') || '<p>У вас нет назначенных задач.</p>'}
+                    </div>
+                </div>
+            `;
+        }
+        else if (tab === 'calendar') {
+            content.innerHTML = `<div id="calendar-view"></div>`;
+            if (calendarInstance) calendarInstance.destroy();
+            calendarInstance = new FullCalendar.Calendar(document.getElementById('calendar-view'), {
+                initialView: 'dayGridMonth',
+                locale: 'ru',
+                events: window.currentTasks.filter(t => t.deadline).map(t => ({
+                    title: t.title,
+                    start: t.deadline,
+                    color: t.priority === 'high' ? '#ef4444' : (t.priority === 'medium' ? '#f59e0b' : '#10b981')
+                }))
+            });
+            calendarInstance.render();
+        }
+        else if (tab === 'gantt') {
+            content.innerHTML = `<div id="gantt-container" style="background: var(--card); padding: 20px; border-radius: 10px; overflow-x: auto;"></div>`;
+            
+            const tasksWithDates = window.currentTasks.filter(t => t.deadline).map(t => ({
+                id: t.id,
+                name: t.title,
+                start: new Date(t.created_at).toISOString().split('T')[0],
+                end: new Date(t.deadline).toISOString().split('T')[0],
+                progress: t.status === 'done' ? 100 : (t.status === 'in_progress' ? 50 : 0),
+                custom_class: t.priority === 'high' ? 'bar-high' : 'bar-normal'
+            }));
+
+            if (tasksWithDates.length > 0) {
+                new Gantt("#gantt-container", tasksWithDates, {
+                    language: 'ru',
+                    view_mode: 'Day',
+                    date_format: 'YYYY-MM-DD'
+                });
+            } else {
+                document.getElementById('gantt-container').innerHTML = '<p>Нет задач с дедлайнами.</p>';
+            }
+        }
+        else if (tab === 'members') { content.innerHTML = renderMembersTab(); }
+        else if (tab === 'roles') { content.innerHTML = renderRolesTab(); }
+        else if (tab === 'analytics') { content.innerHTML = renderAnalyticsTab(); }
+    }
+
+    // --- ДЕЙСТВИЯ ---
+    async function autoBalance() {
+        try {
+            const balance = await api(`/api/tasks/team/${currentTeamId}/balance`);
+            if (!window.myPermissions.can_assign_task) return alert("Нет прав на назначение.");
+            const best = balance.slice(0, 2);
+            document.querySelectorAll('.assignee-checkbox').forEach(cb => cb.checked = false);
+            best.forEach(user => {
+                const cb = document.querySelector(`.assignee-checkbox[value="${user.user_id}"]`);
+                if (cb) cb.checked = true;
+            });
+            alert(`Предложены: ${best.map(u => u.full_name).join(', ')}`);
+        } catch (e) { alert(e.message); }
+    }
+
+    async function openProjectSettings() {
+        const team = (await api('/api/teams')).find(t => t.id === currentTeamId);
+        if (!team) return;
+        
+        const newName = await showPrompt("Название проекта:", team.name);
+        if (newName === null) return;
+        
+        const newStatus = await showPrompt("Статус (active/completed/archived):", team.status);
+        if (newStatus === null) return;
+        
+        await api(`/api/teams/${currentTeamId}`, 'PATCH', { name: newName, status: newStatus });
+        loadTeams();
+    }
+
+    function initDragAndDrop() {
+        sortables.forEach(s => s.destroy());
+        sortables = [];
+        
+        ['todo', 'in_progress', 'done'].forEach(status => {
+            const el = document.getElementById(`col-${status}`);
+            if (!el) return;
+            
+            const sortable = new Sortable(el, {
+                group: 'kanban',
+                animation: 150,
+                onStart: function() { window.isDragging = true; },
+                onEnd: async function (evt) {
+                    window.isDragging = false;
+                    const taskId = evt.item.getAttribute('data-id');
+                    const newStatus = evt.to.id.replace('col-', '');
+                    
+                    try {
+                        const task = window.currentTasks.find(t => t.id === taskId);
+                        if (task && !task.is_approved) {
+                            alert("Нельзя менять статус, пока задача не согласована!");
+                            loadTeamDashboard();
+                            return;
+                        }
+                        if (task) task.status = newStatus;
+                        await api(`/api/tasks/${taskId}`, 'PATCH', { status: newStatus });
+                    } catch (e) {
+                        alert("Ошибка перемещения: " + e.message);
+                        loadTeamDashboard();
+                    }
+                }
+            });
+            sortables.push(sortable);
+        });
+    }
+
+    function applyFilters() {
+        const searchInput = document.getElementById('filter-search');
+        const prioInput = document.getElementById('filter-priority');
+        if (!searchInput || !prioInput) return;
+        
+        const search = searchInput.value.toLowerCase();
+        const prio = prioInput.value;
+        
+        document.querySelectorAll('.task-card').forEach(card => {
+            const taskId = card.getAttribute('data-id');
+            const t = window.currentTasks.find(x => x.id === taskId);
+            if (!t) return;
+            
+            let matchSearch = !search || t.title.toLowerCase().includes(search) || (t.description && t.description.toLowerCase().includes(search));
+            let matchPrio = !prio || t.priority === prio;
+            
+            if (matchSearch && matchPrio) card.style.display = 'block';
+            else card.style.display = 'none';
+        });
+    }
+
+    async function exportCSV() {
+        try {
+            const res = await fetch(`${API}/api/tasks/team/${currentTeamId}/export`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (!res.ok) throw new Error("Ошибка скачивания");
+            const blob = await res.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `tasks_${currentTeamId}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        } catch (e) { alert(e.message); }
+    }
+
+    function toggleAssigneeBlock(scope) {
+        const block = document.getElementById('assignee-block');
+        if (block) block.style.display = scope === 'global' ? 'none' : 'block';
+    }
+
+    function getAvatarUrl(user) {
+        if (user && user.avatar_url) return user.avatar_url;
+        const name = user ? user.full_name : 'User';
+        return `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}`;
+    }
+
+    function renderKanban(tasks) {
+        const board = document.getElementById('kanban-board');
+        const columns = { 'todo': { title: 'To Do', items: [] }, 'in_progress': { title: 'In Progress', items: [] }, 'done': { title: 'Done', items: [] } };
+        tasks.forEach(t => { if (columns[t.status]) columns[t.status].items.push(t); });
+        
+        board.innerHTML = Object.keys(columns).map(status => {
+            const col = columns[status];
+            const cards = col.items.map(t => renderTaskCard(t)).join('');
+            const emptyMsg = `<div style="text-align:center; padding:20px; color:var(--muted); font-size:13px;">Задач нет</div>`;
+            return `<div class="kanban-col" id="col-${status}"><h4>${col.title} (${col.items.length})</h4>${cards || emptyMsg}</div>`;
+        }).join('');
+        
+        applyFilters();
+        initDragAndDrop();
+    }
+
+    function renderTaskCard(t) {
+        let deadlineHtml = '';
+        if (t.deadline) {
+            const date = new Date(t.deadline);
+            const isOverdue = date < new Date() && t.status !== 'done';
+            const isSoon = (date - new Date()) < 48*3600*1000 && !isOverdue && t.status !== 'done';
+            const dateStr = date.toLocaleString('ru-RU', { month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' });
+            const cls = isOverdue ? 'color:var(--danger)' : (isSoon ? 'color:var(--warning)' : '');
+            deadlineHtml = `<span style="${cls}">⏰ ${dateStr}</span>`;
+        }
+        
+        let scopeBadge = '';
+        let approveBtn = '';
+        
+        if (!t.is_approved && t.approvals.length > 0) {
+            const uniqueApprovals = new Set(t.approvals.filter(a => a.is_approved).map(a => a.user_id));
+            let totalVoters = t.approvals.length;
+            if (!t.approvals.some(a => a.user_id === t.created_by)) totalVoters += 1;
+            
+            scopeBadge = `<span class="badge-global">${t.scope === 'global' ? '🌍' : '👤'} Голосование (${uniqueApprovals.size}/${totalVoters})</span>`;
+            
+            const myId = localStorage.getItem('userId');
+            const myApproval = t.approvals.find(a => a.user_id === myId);
+            if (!myApproval || !myApproval.is_approved) {
+                approveBtn = `<button class="btn-sm btn-success" style="width:100%; margin-top:5px;" onclick="event.stopPropagation(); approveTask('${t.id}')">✔ Подтвердить</button>`;
+            }
+        } else if (t.scope === 'global' && t.is_approved) {
+            scopeBadge = `<span class="badge-approved">🌍 Согласовано</span>`;
+        }
+        
+        let assigneesHtml = '';
+        if (t.assignees && t.assignees.length > 0) {
+            assigneesHtml = `<div style="display: flex; gap: 2px; margin-bottom: 5px;">` + 
+                t.assignees.map(a => `<img src="${getAvatarUrl(a)}" class="avatar" onerror="this.src='https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(a.full_name)}'" title="${a.full_name}">`).join('') + 
+                `</div>`;
+        }
+
+        let deleteBtn = '';
+        const canDelete = t.status !== 'done' && (window.isOwner || window.myPermissions.can_delete_tasks || t.created_by === localStorage.getItem('userId'));
+        if (canDelete) deleteBtn = `<button class="btn-sm btn-danger" style="width:100%; margin-top:5px;" onclick="event.stopPropagation(); deleteTask('${t.id}')">🗑 Удалить</button>`;
+        
+        return `
+            <div class="task-card priority-${t.priority}" data-id="${t.id}" onclick="openTask('${t.id}')">
+                <div style="display:flex; justify-content:space-between; margin-bottom: 5px;">
+                    <div style="font-weight: 600; font-size: 15px;">${t.title}</div>
+                    ${scopeBadge}
+                </div>
+                <div style="font-size: 13px; color: var(--muted); margin-bottom: 10px;">${t.description || ''}</div>
+                ${assigneesHtml}
+                <div class="task-meta"><span>${deadlineHtml}</span></div>
+                <button class="btn-sm" style="margin-top:10px; width: 100%; background: var(--border); color: var(--text);" onclick="event.stopPropagation(); changeStatus('${t.id}', '${t.status === 'todo' ? 'in_progress' : (t.status === 'in_progress' ? 'done' : 'todo')}')">${t.status === 'todo' ? '▶ Начать' : (t.status === 'in_progress' ? '✔ Завершить' : '↩ Вернуть')}</button>
+                ${approveBtn}${deleteBtn}
+            </div>
+        `;
+    }
+
+    async function openTask(taskId) {
+        try {
+            const res = await api(`/api/tasks/${taskId}/comments`);
+            const t = window.currentTasks.find(x => x.id === taskId);
+            const activity = await api(`/api/tasks/${taskId}/activity`);
+            
+            document.getElementById('drawer-title').textContent = t ? t.title : 'Задача';
+
+            const subtasksHtml = (t.subtasks || []).map(st => `
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 5px;">
+                    <input type="checkbox" ${st.is_completed ? 'checked' : ''} onchange="toggleSubtask('${taskId}', '${st.id}')">
+                    <span style="${st.is_completed ? 'text-decoration: line-through; color: gray;' : ''}">${st.title}</span>
+                </div>
+            `).join('');
+
+            const filesHtml = (t.attachments || []).map(f => `
+                <div style="margin-bottom: 5px;">
+                    📎 <a href="${f.file_url}" target="_blank" style="color: var(--primary);">${f.filename}</a>
+                </div>
+            `).join('');
+
+            const historyHtml = activity.map(log => `
+                <div style="font-size: 12px; color: var(--muted); margin-bottom: 5px;">
+                    <b>${log.user_name}</b> ${log.action === 'status_changed' ? `изменил статус с ${log.old_value} на ${log.new_value}` : log.action}
+                    <span style="float: right;">${new Date(log.created_at).toLocaleTimeString()}</span>
+                </div>
+            `).join('');
+
+            const commentsHtml = res.map(c => {
+                const avatarUrl = c.author_avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(c.author_name)}`;
+                return `
+                <div style="margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 5px;">
+                    <div style="display: flex; align-items: center; margin-bottom: 3px;">
+                        <img src="${avatarUrl}" class="avatar" onerror="this.src='https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(c.author_name)}'">
+                        <span style="font-weight: bold; font-size: 13px;">${c.author_name}</span>
+                        <span style="font-size: 11px; color: var(--muted); margin-left: auto;">${new Date(c.created_at).toLocaleString('ru-RU')}</span>
+                    </div>
+                    <div style="font-size: 13px; padding-left: 30px;">${c.text}</div>
+                </div>
+            `}).join('');
+
+            document.getElementById('drawer-content').innerHTML = `
+                <h4>Описание</h4>
+                <p style="font-size:14px; color:var(--muted);">${t.description || 'Без описания'}</p>
+
+                <h4 style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 10px;">Подзадачи</h4>
+                <div id="subtasks-list">${subtasksHtml || '<p style="color:gray; font-size:12px;">Нет подзадач</p>'}</div>
+                <div style="display: flex; gap: 5px; margin-top: 10px;">
+                    <input type="text" id="new-subtask-title" placeholder="Новая подзадача..." style="margin-bottom:0;">
+                    <button class="btn-sm" onclick="addSubtask('${taskId}')">+</button>
+                </div>
+
+                <h4 style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 10px;">Файлы</h4>
+                <div id="files-list">${filesHtml || '<p style="color:gray; font-size:12px;">Нет файлов</p>'}</div>
+                <input type="file" id="file-upload" style="margin-top: 10px;" onchange="uploadFile('${taskId}')">
+
+                <h4 style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 10px;">История</h4>
+                <div id="history-list">${historyHtml || '<p style="color:gray; font-size:12px;">Нет истории</p>'}</div>
+
+                <h4 style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 10px;">Комментарии</h4>
+                <div id="comments-list">${commentsHtml || '<p style="color:var(--muted); font-size:12px;">Нет комментариев</p>'}</div>
+            `;
+            
+            const drawer = document.getElementById('task-drawer');
+            const overlay = document.getElementById('drawer-overlay');
+            if (drawer) drawer.classList.add('open');
+            if (overlay) overlay.classList.add('open');
+            document.getElementById('comment-input').dataset.taskId = taskId;
+        } catch (e) { alert(e.message); }
+    }
+
+    function closeDrawer() { 
+        const drawer = document.getElementById('task-drawer');
+        const overlay = document.getElementById('drawer-overlay');
+        if (drawer) drawer.classList.remove('open'); 
+        if (overlay) overlay.classList.remove('open'); 
+    }
+
+    async function addComment() {
+        const taskId = document.getElementById('comment-input').dataset.taskId;
+        const text = document.getElementById('comment-input').value;
+        if (!text) return;
+        try {
+            await api(`/api/tasks/${taskId}/comments`, 'POST', { text });
+            document.getElementById('comment-input').value = '';
+            openTask(taskId);
+            if (ws) ws.send("update");
+        } catch (e) { alert(e.message); }
+    }
+
+    async function addSubtask(taskId) {
+        const title = document.getElementById('new-subtask-title').value;
+        if (!title) return;
+        await api(`/api/tasks/${taskId}/subtasks`, 'POST', { title });
+        openTask(taskId);
+    }
+
+    async function toggleSubtask(taskId, subtaskId) {
+        await api(`/api/tasks/${taskId}/subtasks/${subtaskId}`, 'PATCH');
+        openTask(taskId);
+    }
+
+    async function uploadFile(taskId) {
+        const fileInput = document.getElementById('file-upload');
+        if (!fileInput.files.length) return;
+        
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        
+        await fetch(`${API}/api/tasks/${taskId}/attachments`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` },
+            body: formData
+        });
+        openTask(taskId);
+    }
+
+    function renderMembersTab() {
+        const members = window.currentMembers;
+        const myId = localStorage.getItem('userId');
+        const myPrio = window.isOwner ? 1000 : window.myPermissions.priority;
+        
+        const rows = members.map(m => {
+            let roleName = m.is_owner ? '👑 Владелец' : (m.role ? m.role.name : 'Без роли');
+            let rolePrio = m.is_owner ? 1000 : (m.role ? m.role.priority : 0);
+            let actions = '';
+            if (window.myPermissions.can_manage_roles && m.user_id !== myId && myPrio > rolePrio) {
+                const options = window.currentRoles.filter(r => r.priority < myPrio).map(r => 
+                    `<option value="${r.id}" ${m.role && m.role.id === r.id ? 'selected' : ''}>${r.name} (${r.priority})</option>`
+                ).join('');
+                actions += `<select onchange="changeMemberRole('${m.user_id}', this.value)" style="padding:4px; font-size:12px; margin-bottom:0; width:auto;"><option value="">Без роли</option>${options}</select>`;
+            }
+            if (window.myPermissions.can_kick && m.user_id !== myId && myPrio > rolePrio && !m.is_owner) actions += `<button class="btn-sm btn-danger" onclick="kickMember('${m.user_id}')" style="margin-left:5px;">Кикнуть</button>`;
+            if (window.isOwner && m.user_id !== myId) actions += `<button class="btn-sm" style="background: #f59e0b; margin-left:5px; color:white;" onclick="transferOwner('${m.user_id}')">👑 Передать права</button>`;
+            if (m.user_id === myId) actions += `<span style="color:var(--muted); font-size:12px; margin-left:5px;">Это вы</span>`;
+            return `<tr><td><img src="${getAvatarUrl(m)}" class="avatar" onerror="this.src='https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(m.full_name)}'"> ${m.full_name}</td><td>${roleName}</td><td style="text-align: right;">${actions}</td></tr>`;
+        }).join('');
+
+        const canInvite = window.myPermissions.can_invite;
+        const availableRoles = window.currentRoles.filter(r => r.priority < myPrio && r.name !== 'Участник');
+        let roleOptionsHtml = availableRoles.length > 0 
+            ? availableRoles.map(r => `<option value="${r.id}">${r.name} (${r.priority})</option>`).join('') + `<option value="">Базовый участник</option>`
+            : `<option value="">Базовый участник</option>`;
+
+        const leaveBtn = !window.isOwner ? `
+            <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border);">
+                <button onclick="leaveTeam()" class="btn-danger" style="width: auto;">Выйти из команды</button>
+            </div>
+        ` : '';
+
+        const addForm = canInvite ? `
+            <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border);">
+                <h4>Пригласить</h4>
+                <input type="email" id="new-member-email" placeholder="Email">
+                <select id="invite-role-id">${roleOptionsHtml}</select>
+                <button onclick="inviteMember()" class="btn-success" style="width: auto; margin-top: 5px;">Отправить</button>
+            </div>` : '';
+
+        return `
+            <div class="card" style="max-width: 800px;">
+                <h3>Участники</h3>
+                <div style="overflow-x: auto;"><table><thead><tr><th>Имя</th><th>Роль</th><th style="text-align: right;">Действия</th></tr></thead><tbody>${rows}</tbody></table></div>
+                ${addForm}
+                ${leaveBtn}
+            </div>
+        `;
+    }
+
+    async function leaveTeam() {
+        const confirmed = await showConfirm("Выйти из команды?", "Вы уверены? Вы потеряете доступ к задачам этой команды.");
+        if (!confirmed) return;
+        try {
+            await api(`/api/teams/${currentTeamId}/leave`, 'DELETE');
+            currentTeamId = null;
+            document.getElementById('current-team-title').textContent = 'Выберите команду';
+            document.getElementById('content-pane').innerHTML = '';
+            loadTeams();
+        } catch (e) { alert(e.message); }
+    }
+
+    function renderRolesTab() {
+        const roles = window.currentRoles;
+        const myPrio = window.isOwner ? 1000 : window.myPermissions.priority;
+        const sortedRoles = [...roles].sort((a, b) => b.priority - a.priority);
+
+        const rows = sortedRoles.map(r => {
+            const canEdit = myPrio > r.priority;
+            const canDelete = myPrio > r.priority && r.name !== 'Участник';
+            return `
+                <tr>
+                    <td><b>${r.name}</b></td>
+                    <td>${r.priority}</td>
+                    <td>${r.can_invite ? '✅' : '❌'}</td>
+                    <td>${r.can_kick ? '✅' : '❌'}</td>
+                    <td>${r.can_create_task ? '✅' : '❌'}</td>
+                    <td>${r.can_assign_task ? '✅' : '❌'}</td>
+                    <td>${r.can_view_all_tasks ? '✅' : '❌'}</td>
+                    <td>${r.can_edit_tasks ? '✅' : '❌'}</td>
+                    <td>${r.can_delete_tasks ? '✅' : '❌'}</td>
+                    <td style="text-align: right; white-space: nowrap;">
+                        ${canEdit ? `<button class="btn-sm" style="background: #f59e0b; margin-right: 5px; color:white;" onclick="editRole('${r.id}')">✏️</button>` : ''}
+                        ${canDelete ? `<button class="btn-sm btn-danger" onclick="deleteRole('${r.id}')">🗑</button>` : ''}
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        return `
+            <div class="card" style="max-width: 1000px;">
+                <h3>Иерархия ролей</h3>
+                <p style="font-size:12px; color:var(--muted); margin-top:0;">Владелец имеет вес 1000. Вы не можете создавать роли с весом выше вашего.</p>
+                <div style="overflow-x: auto;"><table><thead><tr><th>Название</th><th>Вес</th><th>Пригл.</th><th>Кик</th><th>Созд.</th><th>Назнач.</th><th>Все задачи</th><th>Редакт.</th><th>Удал.</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+                <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 20px;">
+                    <h4>Создать новую роль (ваш вес: ${myPrio})</h4>
+                    <input type="text" id="new-role-name" placeholder="Название (например, Менеджер)">
+                    <label style="font-size:12px; font-weight:bold;">Вес (от 2 до ${myPrio - 1}):</label>
+                    <input type="number" id="new-role-priority" min="2" max="${myPrio - 1}" value="2">
+                    <div style="display: flex; gap: 15px; margin: 10px 0; font-size: 13px; flex-wrap: wrap;">
+                        <label><input type="checkbox" id="role-can-invite"> Приглашать</label>
+                        <label><input type="checkbox" id="role-can-kick"> Кикать</label>
+                        <label><input type="checkbox" id="role-can-create" checked> Создавать задачи</label>
+                        <label><input type="checkbox" id="role-can-assign"> Назначать на других</label>
+                        <label><input type="checkbox" id="role-can-view-all"> Видеть все задачи</label>
+                        <label><input type="checkbox" id="role-can-edit"> Редактировать любые</label>
+                        <label><input type="checkbox" id="role-can-delete"> Удалять любые</label>
+                    </div>
+                    <button onclick="createRole()" class="btn-success" style="width: auto;">Создать роль</button>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderAnalyticsTab() {
+        return `
+            <div class="card" style="max-width: 600px;">
+                <h3>📊 ИИ-Аналитика проекта</h3>
+                <p style="font-size:14px; color:var(--muted);">Сгенерируйте краткий отчет о ходе работ на основе текущих задач команды.</p>
+                <button onclick="generateSummary()" style="background: #8b5cf6;">✨ Сгенерировать отчет</button>
+                <div id="ai-summary-result" class="ai-result hidden" style="margin-top: 20px;"></div>
+            </div>
+        `;
+    }
+
+    async function aiParseTask() {
+        const text = document.getElementById('ai-input').value;
+        if (!text) return alert("Введите текст для ИИ");
+        const btn = event.target;
+        btn.disabled = true; btn.textContent = "Думает...";
+        try {
+            const draft = await api('/api/ai/parse-task', 'POST', { team_id: currentTeamId, text: text });
+            document.getElementById('task-title').value = draft.title || '';
+            document.getElementById('task-desc').value = draft.description || '';
+            document.getElementById('task-priority').value = draft.priority || 'medium';
+            if (draft.deadline) {
+                const d = new Date(draft.deadline);
+                const localIso = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+                document.getElementById('task-deadline').value = localIso;
+            }
+            document.getElementById('ai-input').value = '';
+        } catch (e) { alert(e.message); } 
+        finally { btn.disabled = false; btn.textContent = "Распознать текст"; }
+    }
+
+    async function generateSummary() {
+        const resEl = document.getElementById('ai-summary-result');
+        resEl.classList.remove('hidden');
+        resEl.textContent = "ИИ анализирует задачи...";
+        try {
+            const res = await api('/api/ai/summarize?days=7', 'POST', { team_id: currentTeamId, text: "" });
+            resEl.innerHTML = `<b>Отчет:</b><br><br>${res.ai_summary}<br><br><span style="color:var(--muted); font-size:12px;">Всего: ${res.stats.total} | Сделано: ${res.stats.done} | В работе: ${res.stats.in_progress} | Просрочено: ${res.stats.overdue}</span>`;
+        } catch (e) { resEl.textContent = "Ошибка: " + e.message; }
+    }
+
+    async function addTask() {
+        const title = document.getElementById('task-title').value;
+        const desc = document.getElementById('task-desc').value;
+        const priority = document.getElementById('task-priority').value;
+        const scope = document.getElementById('task-scope').value;
+        let deadlineInput = document.getElementById('task-deadline').value;
+        const selectedAssignees = Array.from(document.querySelectorAll('.assignee-checkbox:checked')).map(cb => cb.value);
+        
+        if (!title) return alert("Введите название задачи");
+        if (!deadlineInput) return alert("Выберите дедлайн!");
+        
+        const deadline = new Date(deadlineInput);
+        if (deadline < new Date()) return alert("Дедлайн не может быть в прошлом!");
+
+        try {
+            await api('/api/tasks', 'POST', { team_id: currentTeamId, title, description: desc, priority, scope, deadline: deadline.toISOString(), assignee_ids: selectedAssignees });
+            document.getElementById('task-title').value = '';
+            document.getElementById('task-desc').value = '';
+            document.getElementById('task-deadline').value = '';
+            if (ws) ws.send("update");
+            loadTeamDashboard();
+        } catch (e) { alert(e.message); }
+    }
+
+    async function transferOwner(userId) {
+        const confirmed = await showConfirm("Передать права?", "Вы уверены?");
+        if (!confirmed) return;
+        try { await api(`/api/teams/${currentTeamId}/transfer-owner/${userId}`, 'POST'); loadTeamDashboard(); } catch (e) { alert(e.message); }
+    }
+
+    async function inviteMember() {
+        const email = document.getElementById('new-member-email').value;
+        const roleId = document.getElementById('invite-role-id').value;
+        if (!email) return;
+        try { await api(`/api/teams/${currentTeamId}/invite`, 'POST', { email, role_id: roleId || null }); alert("Отправлено!"); loadTeamDashboard(); } catch (e) { alert(e.message); }
+    }
+
+    async function changeMemberRole(userId, roleId) {
+        try { await api(`/api/teams/${currentTeamId}/members/${userId}/role`, 'PATCH', { role_id: roleId || null }); loadTeamDashboard(); } catch (e) { alert(e.message); }
+    }
+
+    async function kickMember(userId) {
+        const confirmed = await showConfirm("Кикнуть участника?", "Вы уверены?");
+        if (!confirmed) return;
+        try { await api(`/api/teams/${currentTeamId}/members/${userId}`, 'DELETE'); loadTeamDashboard(); } catch (e) { alert(e.message); }
+    }
+
+    async function createRole() {
+        const name = document.getElementById('new-role-name').value;
+        const priority = parseInt(document.getElementById('new-role-priority').value);
+        if (!name) return alert("Введите название");
+        try {
+            await api(`/api/teams/${currentTeamId}/roles`, 'POST', {
+                name, priority,
+                can_invite: document.getElementById('role-can-invite').checked,
+                can_kick: document.getElementById('role-can-kick').checked,
+                can_create_task: document.getElementById('role-can-create').checked,
+                can_assign_task: document.getElementById('role-can-assign').checked,
+                can_manage_roles: false,
+                can_view_all_tasks: document.getElementById('role-can-view-all').checked,
+                can_edit_tasks: document.getElementById('role-can-edit').checked,
+                can_delete_tasks: document.getElementById('role-can-delete').checked
+            });
+            document.getElementById('new-role-name').value = '';
+            loadTeamDashboard();
+        } catch (e) { alert(e.message); }
+    }
+
+    async function deleteRole(roleId) {
+        const confirmed = await showConfirm("Удалить роль?", "Вы уверены?");
+        if (!confirmed) return;
+        try { await api(`/api/teams/${currentTeamId}/roles/${roleId}`, 'DELETE'); loadTeamDashboard(); } catch (e) { alert(e.message); }
+    }
+
+    async function approveTask(taskId) {
+        try { await api(`/api/tasks/${taskId}/approve`, 'POST'); loadTeamDashboard(); } catch (e) { alert(e.message); }
+    }
+
+    async function changeStatus(taskId, newStatus) {
+        try { await api(`/api/tasks/${taskId}`, 'PATCH', { status: newStatus }); loadTeamDashboard(); } catch (e) { alert(e.message); }
+    }
+
+    async function deleteTask(taskId) {
+        const confirmed = await showConfirm("Удалить задачу?", "Вы уверены?");
+        if (!confirmed) return;
+        try { await api(`/api/tasks/${taskId}`, 'DELETE'); loadTeamDashboard(); } catch (e) { alert(e.message); }
+    }
+
+    async function editRole(roleId) {
+        const role = window.currentRoles.find(r => r.id === roleId);
+        if (!role) return;
+        const isBase = role.name === "Участник";
+
+        let newName = role.name;
+        if (!isBase) { newName = await showPrompt("Название роли:", role.name); if (newName === null) return; }
+
+        let newPrio = role.priority;
+        if (!isBase) { const prioInput = await showPrompt("Вес (число):", role.priority); if (prioInput === null) return; newPrio = parseInt(prioInput); }
+
+        const canInvite = await showConfirm("Приглашать?", "Разрешить?");
+        const canKick = await showConfirm("Кикать?", "Разрешить?");
+        const canCreate = await showConfirm("Создавать задачи?", "Разрешить?");
+        const canAssign = await showConfirm("Назначать на других?", "Разрешить?");
+        const canViewAll = await showConfirm("Видеть все задачи?", "Разрешить?");
+        const canEdit = await showConfirm("Редактировать задачи?", "Разрешить?");
+        const canDelete = await showConfirm("Удалять задачи?", "Разрешить?");
+
+        const payload = { 
+            can_invite: canInvite, can_kick: canKick, can_create_task: canCreate, 
+            can_assign_task: canAssign, can_view_all_tasks: canViewAll, 
+            can_edit_tasks: canEdit, can_delete_tasks: canDelete
+        };
+
+        if (!isBase) { payload.name = newName; payload.priority = newPrio; }
+
+        updateRole(roleId, payload);
+    }
+
+    async function updateRole(roleId, data) {
+        try { await api(`/api/teams/${currentTeamId}/roles/${roleId}`, 'PATCH', data); loadTeamDashboard(); } catch (e) { alert(e.message); }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+            e.preventDefault();
+            const searchInput = document.getElementById('filter-search');
+            if (searchInput) {
+                searchInput.focus();
+                searchInput.select();
+            } else {
+                switchTab('tasks');
+                setTimeout(() => document.getElementById('filter-search').focus(), 100);
+            }
+        }
+    });
+</script>
+</body>
+</html>
