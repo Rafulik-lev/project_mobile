@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,9 @@ import {
   Alert,
   StyleSheet,
   Pressable,
+  TextInput,
 } from 'react-native';
+import { router } from 'expo-router';
 
 import { Screen } from '@/components/ui/Screen';
 import { Input } from '@/components/ui/Input';
@@ -20,22 +22,29 @@ import { errorMessage } from '@/lib/errors';
 export default function TeamsScreen() {
   const { teams, currentTeamId, selectTeam, refresh } = useTeam();
   const { theme } = useTheme();
-
   const isDark = theme === 'dark';
 
   const [newTeamName, setNewTeamName] = useState('');
   const [creating, setCreating] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [search, setSearch] = useState('');
 
   const colors = {
-    background: isDark ? '#111827' : '#F5F8FF',
+    background: isDark ? '#111827' : '#FFFFFF',
     card: isDark ? '#1F2937' : '#E3F2FD',
-    text: isDark ? '#F9FAFB' : '#1F2937',
-    muted: isDark ? '#9CA3AF' : '#6B7280',
-    primary: '#4338CA',
-    secondary: '#64B5F6',
+    text: isDark ? '#F9FAFB' : '#111827',
+    muted: isDark ? '#9CA3AF' : '#64748B',
+    primary: '#1976D2',
+    secondary: '#90CAF9',
     border: isDark ? '#374151' : '#D7E8F8',
   };
+
+  const filteredTeams = useMemo(() => {
+    return teams.filter(team =>
+      team.name.toLowerCase().includes(search.trim().toLowerCase())
+    );
+  }, [teams, search]);
 
   const onCreateTeam = async () => {
     if (!newTeamName.trim()) {
@@ -63,46 +72,74 @@ export default function TeamsScreen() {
     }
   };
 
+  const openProject = (teamId: string) => {
+    selectTeam(teamId);
+    router.push('/(main)/tasks');
+  };
+
   return (
     <Screen>
+      <View style={styles.topBar}>
+        <Text style={styles.topBarTitle}> </Text>
+
+        <Pressable
+          onPress={() => {
+            setShowSearch(!showSearch);
+            setSearch('');
+          }}
+          style={styles.searchButton}
+        >
+          <Text style={styles.searchIcon}>⌕</Text>
+        </Pressable>
+      </View>
+
       <ScrollView
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        {/* Верхняя панель */}
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Мои проекты</Text>
-          <Text style={styles.headerSubtitle}>
-            Выберите проект для работы
-          </Text>
-        </View>
+        {showSearch && (
+          <View
+            style={[
+              styles.searchBox,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Поиск проектов..."
+              placeholderTextColor={colors.muted}
+              style={[styles.searchInput, { color: colors.text }]}
+              autoFocus
+            />
+            <Pressable onPress={() => setSearch('')}>
+              <Text style={{ color: colors.muted, fontSize: 20 }}>×</Text>
+            </Pressable>
+          </View>
+        )}
 
-        {/* Кнопка добавления */}
         <Pressable
           style={({ pressed }) => [
             styles.addButton,
-            { opacity: pressed ? 0.85 : 1 },
+            { opacity: pressed ? 0.8 : 1 },
           ]}
           onPress={() => setShowCreateForm(!showCreateForm)}
         >
-          <Text style={styles.addButtonIcon}>
-            {showCreateForm ? '−' : '+'}
-          </Text>
           <Text style={styles.addButtonText}>
-            {showCreateForm
-              ? 'Закрыть форму'
-              : 'Добавить новый проект'}
+            {showCreateForm ? '−  Закрыть форму' : '+  Добавить новый проект'}
           </Text>
         </Pressable>
 
-        {/* Форма создания */}
         {showCreateForm && (
           <View
             style={[
               styles.createCard,
               {
-                backgroundColor: isDark ? '#1F2937' : '#FFFFFF',
+                backgroundColor: colors.card,
                 borderColor: colors.border,
               },
             ]}
@@ -125,76 +162,41 @@ export default function TeamsScreen() {
           </View>
         )}
 
-        {/* Список проектов */}
-        <View style={styles.projectsHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Список проектов
-          </Text>
+        <View style={styles.projectsGrid}>
+          {filteredTeams.map(team => {
+            const isActive = currentTeamId === team.id;
 
-          <Text style={[styles.projectCount, { color: colors.muted }]}>
-            {teams.length}
-          </Text>
-        </View>
-
-        {teams.length === 0 ? (
-          <View
-            style={[
-              styles.emptyCard,
-              { backgroundColor: colors.card },
-            ]}
-          >
-            <Text style={styles.emptyIcon}>📁</Text>
-
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>
-              Пока нет проектов
-            </Text>
-
-            <Text style={[styles.emptyDescription, { color: colors.muted }]}>
-              Создайте свой первый проект, чтобы начать работу
-            </Text>
-          </View>
-        ) : (
-          <View style={styles.projectsGrid}>
-            {teams.map((team) => {
-              const isActive = currentTeamId === team.id;
-
-              return (
-                <Pressable
-                  key={team.id}
-                  onPress={() => selectTeam(team.id)}
-                  style={({ pressed }) => [
-                    styles.projectCard,
-                    {
-                      backgroundColor: isDark ? '#1F2937' : '#E3F2FD',
-                      borderColor: isActive
-                        ? colors.primary
-                        : colors.border,
-                      borderWidth: isActive ? 2 : 1,
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}
-                >
-                  <View style={styles.projectCardTop}>
-                    <View
-                      style={[
-                        styles.projectIcon,
-                        { backgroundColor: colors.secondary },
-                      ]}
-                    >
-                      <Text style={styles.projectIconText}>
-                        {team.name.charAt(0).toUpperCase()}
-                      </Text>
-                    </View>
-
-                    {isActive && (
-                      <View style={styles.activeBadge}>
-                        <Text style={styles.activeBadgeText}>
-                          Активен
-                        </Text>
-                      </View>
-                    )}
+            return (
+              <Pressable
+                key={team.id}
+                onPress={() => openProject(team.id)}
+                style={({ pressed }) => [
+                  styles.projectCard,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: isActive ? colors.primary : colors.border,
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <View style={styles.cardTop}>
+                  <View
+                    style={[
+                      styles.projectCircle,
+                      { backgroundColor: colors.secondary },
+                    ]}
+                  >
+                    <Text style={styles.projectLetter}>
+                      {team.name.charAt(0).toUpperCase()}
+                    </Text>
                   </View>
 
+                  {isActive && (
+                    <View style={styles.activeDot} />
+                  )}
+                </View>
+
+                <View style={styles.cardBottom}>
                   <Text
                     style={[styles.projectName, { color: colors.text }]}
                     numberOfLines={2}
@@ -202,12 +204,26 @@ export default function TeamsScreen() {
                     {team.name}
                   </Text>
 
-                  <Text style={[styles.projectHint, { color: colors.muted }]}>
-                    Открыть проект →
-                  </Text>
-                </Pressable>
-              );
-            })}
+                  <View style={styles.projectBadge}>
+                    <Text style={styles.projectBadgeText}>
+                      {team.name}
+                    </Text>
+                  </View>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {filteredTeams.length === 0 && (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyIcon}>📁</Text>
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>
+              Проекты не найдены
+            </Text>
+            <Text style={[styles.emptyDescription, { color: colors.muted }]}>
+              Создайте новый проект или измените поисковый запрос.
+            </Text>
           </View>
         )}
       </ScrollView>
@@ -216,59 +232,74 @@ export default function TeamsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    paddingBottom: 28,
+  topBar: {
+    height: 54,
+    backgroundColor: '#174EA6',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
   },
 
-  header: {
-    backgroundColor: '#4338CA',
-    paddingHorizontal: 20,
-    paddingTop: 24,
-    paddingBottom: 28,
-    borderBottomLeftRadius: 22,
-    borderBottomRightRadius: 22,
-  },
-
-  headerTitle: {
+  topBarTitle: {
     color: '#FFFFFF',
-    fontSize: 25,
+    fontSize: 18,
     fontWeight: '700',
   },
 
-  headerSubtitle: {
-    color: '#E0E7FF',
-    fontSize: 14,
-    marginTop: 7,
-  },
-
-  addButton: {
-    backgroundColor: '#64B5F6',
-    marginHorizontal: 16,
-    marginTop: 20,
-    marginBottom: 24,
-    paddingVertical: 16,
-    paddingHorizontal: 18,
-    borderRadius: 13,
-    flexDirection: 'row',
+  searchButton: {
+    width: 42,
+    height: 42,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  addButtonIcon: {
+  searchIcon: {
     color: '#FFFFFF',
-    fontSize: 25,
-    fontWeight: '500',
-    marginRight: 10,
+    fontSize: 32,
+  },
+
+  container: {
+    paddingTop: 16,
+    paddingBottom: 30,
+  },
+
+  addButton: {
+    backgroundColor: '#1976D2',
+    marginHorizontal: 16,
+    marginBottom: 66,
+    minHeight: 42,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
   },
 
   addButtonText: {
     color: '#FFFFFF',
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '700',
+  },
+
+  searchBox: {
+    height: 46,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
   },
 
   createCard: {
     marginHorizontal: 16,
+    marginTop: -48,
     marginBottom: 24,
     padding: 16,
     borderRadius: 14,
@@ -281,84 +312,85 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  projectsHeader: {
-    marginHorizontal: 18,
-    marginBottom: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-
-  projectCount: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-
   projectsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    rowGap: 12,
+    paddingHorizontal: 20,
+    rowGap: 22,
   },
 
   projectCard: {
-    width: '48%',
-    minHeight: 145,
-    padding: 14,
-    borderRadius: 14,
+    width: '47%',
+    height: 126,
+    padding: 12,
+    borderRadius: 13,
+    borderWidth: 1,
     justifyContent: 'space-between',
+    elevation: 4,
+    shadowColor: '#000000',
+    shadowOpacity: 0.16,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 3 },
   },
 
-  projectCardTop: {
+  cardTop: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 15,
+    alignItems: 'center',
   },
 
-  projectIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
+  projectCircle: {
+    width: 25,
+    height: 25,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  projectIconText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
+  projectLetter: {
+    color: '#174EA6',
+    fontWeight: '800',
+    fontSize: 13,
   },
 
-  activeBadge: {
-    backgroundColor: '#4338CA',
-    paddingHorizontal: 7,
-    paddingVertical: 4,
-    borderRadius: 6,
+  activeDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: '#1976D2',
   },
 
-  activeBadgeText: {
+  cardBottom: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 5,
+  },
+
+  projectName: {
+    flex: 1,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+
+  projectBadge: {
+    backgroundColor: '#1976D2',
+    borderRadius: 18,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    maxWidth: '55%',
+  },
+
+  projectBadgeText: {
     color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '600',
   },
 
-  projectName: {
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 9,
-  },
-
-  projectHint: {
-    fontSize: 11,
-  },
-
   emptyCard: {
-    marginHorizontal: 16,
-    padding: 28,
-    borderRadius: 14,
     alignItems: 'center',
+    padding: 28,
   },
 
   emptyIcon: {
@@ -375,6 +407,5 @@ const styles = StyleSheet.create({
   emptyDescription: {
     fontSize: 13,
     textAlign: 'center',
-    lineHeight: 19,
   },
 });

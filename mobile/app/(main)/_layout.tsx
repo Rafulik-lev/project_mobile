@@ -1,77 +1,49 @@
 
 import { Tabs } from 'expo-router';
-import { Text } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
-
-function TabIcon({
-  symbol,
-  color,
-}: {
-  symbol: string;
-  color: string;
-}) {
-  return (
-    <Text style={{ fontSize: 21, color }}>
-      {symbol}
-    </Text>
-  );
-}
+import { Ionicons } from '@expo/vector-icons';
 
 export default function MainLayout() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
-  const backgroundColor = isDark ? '#111827' : '#ffffff';
-  const borderColor = isDark ? '#374151' : '#e5e7eb';
-  const textColor = isDark ? '#f9fafb' : '#111827';
+  const activeColor = '#1976D2';
+  const inactiveColor = '#8E8E93';
 
   return (
     <Tabs
       screenOptions={{
-        headerShown: true,
-
-        headerStyle: {
-          backgroundColor,
-        },
-        headerTintColor: textColor,
-
-        tabBarActiveTintColor: '#3b82f6',
-        tabBarInactiveTintColor: isDark ? '#9ca3af' : '#9ca3af',
-
+        headerShown: false,
+        tabBarActiveTintColor: activeColor,
+        tabBarInactiveTintColor: inactiveColor,
         tabBarStyle: {
-          backgroundColor,
-          borderTopColor: borderColor,
-          borderTopWidth: 1,
-          height: 66,
-          paddingTop: 7,
-          paddingBottom: 7,
+          backgroundColor: isDark ? '#1C1C1E' : '#FFFFFF',
+          borderTopColor: isDark ? '#333333' : '#E5E5E5',
+          height: 65,
+          paddingBottom: 8,
+          paddingTop: 6,
         },
-
         tabBarLabelStyle: {
-          fontSize: 10,
-          fontWeight: '600',
+          fontSize: 11,
         },
       }}
     >
       <Tabs.Screen
-        name="tasks"
+        name="teams"
         options={{
-          title: 'Задачи',
-          headerShown: false,
-          tabBarLabel: 'Задачи',
-          tabBarIcon: ({ color }) => (
-            <TabIcon symbol="▤" color={color} />
+          title: 'Главная',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="home-outline" size={size} color={color} />
           ),
         }}
       />
 
       <Tabs.Screen
-        name="teams"
+        name="tasks"
         options={{
-          title: 'Команды',
-          tabBarLabel: 'Команды',
-          tabBarIcon: ({ color }) => (
-            <TabIcon symbol="♧" color={color} />
+          title: 'Задачи',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="checkbox-outline" size={size} color={color} />
           ),
         }}
       />
@@ -80,20 +52,18 @@ export default function MainLayout() {
         name="notifications"
         options={{
           title: 'Уведомления',
-          tabBarLabel: 'Уведомления',
-          tabBarIcon: ({ color }) => (
-            <TabIcon symbol="♧" color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="notifications-outline" size={size} color={color} />
           ),
         }}
       />
 
       <Tabs.Screen
-        name="roles"
+        name="manage"
         options={{
           title: 'Управление',
-          tabBarLabel: 'Управление',
-          tabBarIcon: ({ color }) => (
-            <TabIcon symbol="⚙" color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="settings-outline" size={size} color={color} />
           ),
         }}
       />
@@ -102,9 +72,8 @@ export default function MainLayout() {
         name="profile"
         options={{
           title: 'Профиль',
-          tabBarLabel: 'Профиль',
-          tabBarIcon: ({ color }) => (
-            <TabIcon symbol="●" color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="person-outline" size={size} color={color} />
           ),
         }}
       />

@@ -1,3 +1,4 @@
+
 import { Redirect } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { useAuth } from '@/context/AuthContext';
@@ -13,5 +14,9 @@ export default function Index() {
     );
   }
 
-  return <Redirect href={token ? '/(main)/tasks' : '/(auth)/login'} />;
+  return (
+    <Redirect
+      href={token ? '/(main)/teams' : '/(auth)/login'}
+    />
+  );
 }

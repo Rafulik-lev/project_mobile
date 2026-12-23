@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import {
   View,
@@ -10,13 +9,11 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
-
 import { router } from 'expo-router';
 
 import { Screen } from '@/components/ui/Screen';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-
 import { login as apiLogin } from '@/api/auth';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
@@ -30,17 +27,17 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
 
   const onSubmit = async () => {
-    if (!email || !password) {
-      Alert.alert('Ошибка', 'Введите email и пароль');
+    if (!email.trim() || !password) {
+      Alert.alert('Ошибка', 'Введите логин и пароль');
       return;
     }
 
     setLoading(true);
 
     try {
-      const token = await apiLogin(email, password);
+      const token = await apiLogin(email.trim(), password);
       await login(token);
-      router.replace('/(main)/tasks');
+      router.replace('/(main)/teams');
     } catch (e: any) {
       Alert.alert('Ошибка входа', e.message ?? 'Не удалось войти');
     } finally {
@@ -49,7 +46,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen>
+    <Screen style={[styles.screen, { backgroundColor: colors.bg }]}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -57,44 +54,63 @@ export default function LoginScreen() {
         <ScrollView
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <View style={styles.container}>
-            <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-              Войдите в свой аккаунт
+          <View style={styles.card}>
+            <Text style={[styles.title, { color: colors.black }]}>
+              Логин
             </Text>
 
             <View style={styles.form}>
-              <Input
-                placeholder="Email"
-                autoCapitalize="none"
-                keyboardType="email-address"
-                value={email}
-                onChangeText={setEmail}
-              />
+              <View style={styles.field}>
+                <Text style={styles.label}>Логин</Text>
 
-              <Input
-                placeholder="Пароль"
-                secureTextEntry
-                value={password}
-                onChangeText={setPassword}
-              />
+                <Input
+                  placeholder="Введите логин"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  value={email}
+                  onChangeText={setEmail}
+                  returnKeyType="next"
+                  style={styles.input}
+                />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>Пароль</Text>
+
+                <Input
+                  placeholder="Введите пароль"
+                  secureTextEntry
+                  value={password}
+                  onChangeText={setPassword}
+                  returnKeyType="done"
+                  onSubmitEditing={onSubmit}
+                  style={styles.input}
+                />
+              </View>
 
               <Button
-                title={loading ? 'Входим...' : 'Войти'}
+                title="Войти"
                 onPress={onSubmit}
                 loading={loading}
+                style={styles.submitButton}
+                textStyle={styles.submitText}
               />
             </View>
 
             <Pressable
               onPress={() => router.push('/(auth)/register')}
               style={styles.linkContainer}
+              hitSlop={8}
             >
-              <Text style={{ color: colors.textMuted }}>
+              <Text style={[styles.linkText, { color: colors.textMuted }]}>
                 Нет аккаунта?{' '}
-                <Text style={{ color: colors.primary, fontWeight: '700' }}>
-                  Зарегистрироваться
-                </Text>
+              </Text>
+
+              <Text style={[styles.linkText, styles.linkAccent]}>
+                Зарегистрироваться
               </Text>
             </Pressable>
           </View>
@@ -105,28 +121,93 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+
   flex: {
     flex: 1,
   },
+
   scroll: {
     flexGrow: 1,
     justifyContent: 'center',
-  },
-  container: {
-    paddingHorizontal: 28,
-    paddingVertical: 36,
     alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 28,
   },
-  subtitle: {
-    fontSize: 15,
-    marginBottom: 32,
+
+  card: {
+    width: '100%',
+    maxWidth: 520,
+    minHeight: 560,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 28,
+    paddingHorizontal: 40,
+    paddingTop: 38,
+    paddingBottom: 34,
+    justifyContent: 'center',
   },
+
+  title: {
+    fontSize: 44,
+    lineHeight: 54,
+    fontWeight: '400',
+    marginBottom: 38,
+  },
+
   form: {
     width: '100%',
-    gap: 16,
+    gap: 18,
   },
+
+  field: {
+    gap: 7,
+  },
+
+  label: {
+    color: '#303448',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+
+  input: {
+    minHeight: 54,
+    backgroundColor: '#F8FAFD',
+    borderColor: '#D7DCE6',
+    borderRadius: 12,
+    borderWidth: 1.5,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 16,
+  },
+
+  submitButton: {
+    minHeight: 54,
+    marginTop: 58,
+    borderRadius: 11,
+    backgroundColor: '#247BCF',
+  },
+
+  submitText: {
+    fontSize: 20,
+    fontWeight: '500',
+  },
+
   linkContainer: {
-    marginTop: 24,
-    padding: 8,
+    marginTop: 20,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
+
+  linkText: {
+    fontSize: 15,
+  },
+
+  linkAccent: {
+    color: '#174F9F',
+    fontWeight: '700',
   },
 });

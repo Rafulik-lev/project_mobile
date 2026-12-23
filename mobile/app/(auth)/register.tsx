@@ -1,20 +1,24 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, Alert, Pressable } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Alert,
+  Pressable,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+} from 'react-native';
 import { router } from 'expo-router';
+
 import { Screen } from '@/components/ui/Screen';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { register, login as apiLogin } from '@/api/auth';
 import { useAuth } from '@/context/AuthContext';
-import { useTheme } from '@/context/ThemeContext';
 
 export default function RegisterScreen() {
   const { login } = useAuth();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-  
-  const textColor = isDark ? '#f9fafb' : '#111827';
-  const linkColor = '#2563eb';
 
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
@@ -22,46 +26,218 @@ export default function RegisterScreen() {
   const [loading, setLoading] = useState(false);
 
   const onSubmit = async () => {
-    if (!email || !fullName || !password) {
+    if (!email.trim() || !fullName.trim() || !password) {
       Alert.alert('Ошибка', 'Заполните все поля');
       return;
     }
+
     setLoading(true);
+
     try {
-      await register({ email, full_name: fullName, password });
-      const token = await apiLogin(email, password);
+      await register({
+        email: email.trim(),
+        full_name: fullName.trim(),
+        password,
+      });
+
+      const token = await apiLogin(email.trim(), password);
+
       await login(token);
-      router.replace('/(main)/tasks');
+
+      router.replace('/(main)/teams');
     } catch (e: any) {
-      Alert.alert('Ошибка регистрации', e.message ?? 'Не удалось зарегистрироваться');
+      Alert.alert(
+        'Ошибка регистрации',
+        e.message ?? 'Не удалось зарегистрироваться'
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Screen>
-      <View style={styles.container}>
-        <Text style={[styles.title, { color: textColor }]}>Регистрация</Text>
-        
-        <Input placeholder="Email" autoCapitalize="none" value={email} onChangeText={setEmail} />
-        <Input placeholder="Имя" value={fullName} onChangeText={setFullName} />
-        <Input placeholder="Пароль" secureTextEntry value={password} onChangeText={setPassword} />
-        
-        <View style={{ marginTop: 8 }}>
-          <Button title={loading ? 'Создаём...' : 'Зарегистрироваться'} onPress={onSubmit} loading={loading} />
-        </View>
-        
-        <Pressable onPress={() => router.back()} style={{ marginTop: 16 }}>
-          <Text style={[styles.link, { color: linkColor }]}>Уже есть аккаунт? Войти</Text>
-        </Pressable>
-      </View>
+    <Screen style={styles.screen}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.card}>
+            <Text style={styles.title}>Регистрация</Text>
+
+            <Text style={styles.subtitle}>
+              Придумайте логин и пароль для аккаунта.
+            </Text>
+
+            <View style={styles.form}>
+              <View style={styles.field}>
+                <Text style={styles.label}>Логин</Text>
+
+                <Input
+                  placeholder="Введите логин"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  value={email}
+                  onChangeText={setEmail}
+                  style={styles.input}
+                />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>Имя</Text>
+
+                <Input
+                  placeholder="Введите имя"
+                  value={fullName}
+                  onChangeText={setFullName}
+                  style={styles.input}
+                />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>Пароль</Text>
+
+                <Input
+                  placeholder="Введите пароль"
+                  secureTextEntry
+                  value={password}
+                  onChangeText={setPassword}
+                  style={styles.input}
+                />
+              </View>
+
+              <Button
+                title="Зарегистрироваться"
+                onPress={onSubmit}
+                loading={loading}
+                style={styles.submitButton}
+                textStyle={styles.submitText}
+              />
+            </View>
+
+            <Pressable
+              onPress={() => router.back()}
+              style={styles.linkContainer}
+              hitSlop={8}
+            >
+              <Text style={styles.linkText}>
+                Уже есть аккаунт?{' '}
+              </Text>
+
+              <Text style={styles.linkAccent}>
+                Войти
+              </Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  title: { fontSize: 28, fontWeight: '700', marginBottom: 12, textAlign: 'center' },
-  link: { textAlign: 'center', fontSize: 14 },
+  screen: {
+    flex: 1,
+    backgroundColor: '#E3F2FD',
+  },
+
+  flex: {
+    flex: 1,
+  },
+
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 28,
+  },
+
+  card: {
+    width: '100%',
+    maxWidth: 520,
+    minHeight: 560,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 28,
+    paddingHorizontal: 32,
+    paddingTop: 34,
+    paddingBottom: 34,
+    justifyContent: 'center',
+  },
+
+  title: {
+    color: '#20243A',
+    fontSize: 34,
+    lineHeight: 42,
+    fontWeight: '700',
+  },
+
+  subtitle: {
+    color: '#777D8D',
+    fontSize: 15,
+    lineHeight: 21,
+    marginTop: 2,
+    marginBottom: 38,
+  },
+
+  form: {
+    width: '100%',
+    gap: 14,
+  },
+
+  field: {
+    gap: 6,
+  },
+
+  label: {
+    color: '#303448',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+
+  input: {
+    minHeight: 52,
+    backgroundColor: '#F8FAFD',
+    borderColor: '#D7DCE6',
+    borderRadius: 12,
+    borderWidth: 1.5,
+    paddingHorizontal: 15,
+    paddingVertical: 11,
+    fontSize: 16,
+  },
+
+  submitButton: {
+    minHeight: 54,
+    marginTop: 54,
+    borderRadius: 11,
+    backgroundColor: '#247BCF',
+  },
+
+  submitText: {
+    fontSize: 17,
+    fontWeight: '600',
+  },
+
+  linkContainer: {
+    marginTop: 20,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
+
+  linkText: {
+    color: '#777D8D',
+    fontSize: 15,
+  },
+
+  linkAccent: {
+    color: '#174F9F',
+    fontSize: 15,
+    fontWeight: '700',
+  },
 });
