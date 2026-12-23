@@ -49,6 +49,16 @@ export type TaskCreate = {
   assignee_ids?: string[];
 };
 
+export type TaskUpdate = {
+  title?: string;
+  description?: string;
+  status?: TaskStatus;
+  priority?: TaskPriority;
+  deadline?: string | null;
+  assignee_ids?: string[];
+  is_approved?: boolean;
+};
+
 export type CommentOut = {
   id: string;
   author_id: string;

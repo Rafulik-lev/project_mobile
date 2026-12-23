@@ -1,17 +1,26 @@
+
 import { SafeAreaView, StyleSheet, ViewProps } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 
 export function Screen({ children, style, ...rest }: ViewProps) {
-  const { theme } = useTheme();
-  const bgColor = theme === 'dark' ? '#111827' : '#f9fafb';
+  const { colors } = useTheme();
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: bgColor }, style]} {...rest}>
+    <SafeAreaView
+      style={[
+        styles.safe,
+        { backgroundColor: colors.bg },
+        style,
+      ]}
+      {...rest}
+    >
       {children}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
+  safe: {
+    flex: 1,
+  },
 });

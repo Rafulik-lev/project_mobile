@@ -2,6 +2,8 @@ export type UserOut = {
   id: string;
   email: string;
   full_name: string;
+  avatar_url: string | null;
+  contact_info?: string | null;
 };
 
 export type Token = {

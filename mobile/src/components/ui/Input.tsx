@@ -1,17 +1,33 @@
+
 import { TextInput, TextInputProps, StyleSheet } from 'react-native';
+import { useTheme } from '@/context/ThemeContext';
 
 export function Input(props: TextInputProps) {
-  return <TextInput {...props} style={[styles.input, props.style]} placeholderTextColor="#9ca3af" />;
+  const { colors } = useTheme();
+
+  return (
+    <TextInput
+      {...props}
+      placeholderTextColor={colors.textMuted}
+      style={[
+        styles.input,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          color: colors.text,
+        },
+        props.style,
+      ]}
+    />
+  );
 }
 
 const styles = StyleSheet.create({
   input: {
     borderWidth: 1,
-    borderColor: '#d1d5db',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 16,
-    backgroundColor: '#fff',
   },
 });

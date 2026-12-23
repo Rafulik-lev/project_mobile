@@ -1,28 +1,91 @@
-import { Pressable, Text, StyleSheet, ActivityIndicator } from 'react-native';
 
-type Props = {
+import React from 'react';
+import {
+  TouchableOpacity,
+  Text,
+  ActivityIndicator,
+  StyleSheet,
+  ViewStyle,
+  TextStyle,
+} from 'react-native';
+
+import { useTheme } from '@/context/ThemeContext';
+
+type ButtonVariant = 'primary' | 'danger' | 'outline' | 'ghost';
+
+type ButtonProps = {
   title: string;
   onPress?: () => void;
-  disabled?: boolean;
+  variant?: ButtonVariant;
   loading?: boolean;
-  variant?: 'primary' | 'danger' | 'ghost';
+  disabled?: boolean;
+  style?: ViewStyle;
+  textStyle?: TextStyle;
 };
 
-export function Button({ title, onPress, disabled, loading, variant = 'primary' }: Props) {
-  const bg = variant === 'danger' ? '#dc2626' : variant === 'ghost' ? 'transparent' : '#2563eb';
-  const color = variant === 'ghost' ? '#2563eb' : '#fff';
+export function Button({
+  title,
+  onPress,
+  variant = 'primary',
+  loading = false,
+  disabled = false,
+  style,
+  textStyle,
+}: ButtonProps) {
+  const { colors } = useTheme();
+
+  const backgroundColor =
+    variant === 'danger'
+      ? colors.danger
+      : variant === 'primary'
+        ? colors.primary
+        : 'transparent';
+
+  const textColor =
+    variant === 'danger' || variant === 'primary'
+      ? colors.white
+      : colors.primary;
+
+  const borderWidth = variant === 'outline' ? 1 : 0;
+
   return (
-    <Pressable
+    <TouchableOpacity
+      style={[
+        styles.button,
+        {
+          backgroundColor,
+          borderColor: colors.primary,
+          borderWidth,
+          opacity: disabled || loading ? 0.6 : 1,
+        },
+        style,
+      ]}
       onPress={onPress}
-      disabled={disabled || loading}
-      style={[styles.base, { backgroundColor: bg, opacity: disabled || loading ? 0.6 : 1 }]}
+      disabled={disabled || loading || !onPress}
+      activeOpacity={0.8}
     >
-      {loading ? <ActivityIndicator color={color} /> : <Text style={[styles.text, { color }]}>{title}</Text>}
-    </Pressable>
+      {loading ? (
+        <ActivityIndicator color={textColor} />
+      ) : (
+        <Text style={[styles.text, { color: textColor }, textStyle]}>
+          {title}
+        </Text>
+      )}
+    </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
-  base: { paddingVertical: 12, paddingHorizontal: 16, borderRadius: 10, alignItems: 'center' },
-  text: { fontSize: 16, fontWeight: '600' },
+  button: {
+    minHeight: 48,
+    borderRadius: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  text: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
 });
