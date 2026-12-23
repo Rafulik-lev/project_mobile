@@ -1,8 +1,11 @@
+import { useTheme } from '@/context/ThemeContext';
 import { View, Text, StyleSheet } from 'react-native';
 
 type Props = { label: string; color?: string };
 
-export function Badge({ label, color = '#6b7280' }: Props) {
+export function Badge({ label, color: customColor }: Props) {
+  const { colors } = useTheme();
+  const color = customColor ?? colors.textMuted;
   return (
     <View style={[styles.badge, { backgroundColor: `${color}20`, borderColor: color }]}>
       <Text style={[styles.text, { color }]}>{label}</Text>

@@ -7,14 +7,14 @@ import React, {
 } from 'react';
 
 import { useColorScheme } from 'react-native';
-import { lightColors, darkColors } from '../theme/colors';
+import { lightColors, darkColors, type ThemeColors } from '../theme/colors';
 
 type Theme = 'light' | 'dark';
 
 type ThemeContextType = {
   theme: Theme;
   toggleTheme: () => void;
-  colors: typeof lightColors;
+  colors: ThemeColors;
 };
 
 const ThemeContext = createContext<ThemeContextType | null>(null);
@@ -60,4 +60,9 @@ export function useTheme() {
   }
 
   return ctx;
+}
+
+export function useThemedStyles<T>(createStyles: (colors: ThemeColors) => T) {
+  const { colors } = useTheme();
+  return useMemo(() => createStyles(colors), [colors, createStyles]);
 }

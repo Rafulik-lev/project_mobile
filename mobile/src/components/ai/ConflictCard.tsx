@@ -1,8 +1,11 @@
+import type { ThemeColors } from '@/theme/colors';
+import { useThemedStyles } from '@/context/ThemeContext';
 import { View, Text, StyleSheet } from 'react-native';
 import { Card } from '@/components/ui/Card';
 import type { ConflictItem } from '@/types/ai';
 
 export function ConflictCard({ conflict }: { conflict: ConflictItem }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Card>
       <Text style={styles.name}>{conflict.full_name}</Text>
@@ -12,8 +15,8 @@ export function ConflictCard({ conflict }: { conflict: ConflictItem }) {
   );
 }
 
-const styles = StyleSheet.create({
-  name: { fontSize: 15, fontWeight: '700' },
-  message: { color: '#b45309' },
-  meta: { color: '#6b7280', fontSize: 12 },
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  name: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  message: { color: colors.warningText },
+  meta: { color: colors.textMuted, fontSize: 12 },
 });

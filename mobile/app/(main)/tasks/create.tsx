@@ -1,3 +1,4 @@
+import type { ThemeColors } from '@/theme/colors';
 import { useState, useEffect } from 'react';
 import { View, Text, ScrollView, Alert, StyleSheet, Switch, Pressable, Platform } from 'react-native';
 import { router } from 'expo-router';
@@ -7,7 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useTeam } from '@/context/TeamContext';
 import { useAI } from '@/hooks/useAI';
-import { useTheme } from '@/context/ThemeContext';
+import { useTheme, useThemedStyles } from '@/context/ThemeContext';
 import { createTask } from '@/api/tasks';
 import { listMembers } from '@/api/teams';
 import { errorMessage } from '@/lib/errors';
@@ -19,19 +20,19 @@ const priorities: TaskPriority[] = ['low', 'medium', 'high'];
 export default function CreateTaskScreen() {
   const { currentTeamId } = useTeam();
   const { parseTask, isLoading: aiLoading } = useAI();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-  const textColor = isDark ? '#f9fafb' : '#111827';
-  const mutedColor = isDark ? '#9ca3af' : '#6b7280';
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const textColor = colors.text;
+  const mutedColor = colors.textMuted;
 
   const [members, setMembers] = useState<MemberOut[]>([]);
   const [aiText, setAiText] = useState('');
-  
+
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [isGlobal, setIsGlobal] = useState(false);
-  
+
   // Состояние для дедлайна
   const [deadline, setDeadline] = useState<Date>(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -51,7 +52,7 @@ export default function CreateTaskScreen() {
       setTitle(result.title);
       setDescription(result.description);
       if (['low', 'medium', 'high'].includes(result.priority)) setPriority(result.priority as TaskPriority);
-      
+
       if (result.deadline) {
         try {
           const d = new Date(result.deadline);
@@ -129,35 +130,35 @@ export default function CreateTaskScreen() {
 
         <View style={styles.rowBetween}>
           <Text style={{ color: textColor }}>Глобальная задача</Text>
-          <Switch value={isGlobal} onValueChange={setIsGlobal} />
+          <Switch trackColor={{ false: colors.buttonGray, true: colors.buttonPrimary }} value={isGlobal} onValueChange={setIsGlobal} />
         </View>
 
         {/* БЛОК ВЫБОРА ДАТЫ */}
         <Text style={[styles.label, { color: textColor }]}>Дедлайн</Text>
-        
+
         {Platform.OS === 'web' ? (
           // Для браузера используем стандартные HTML-инпуты
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            <input 
-              type="date" 
-              value={deadline.toISOString().split('T')[0]} 
+            <input
+              type="date"
+              value={deadline.toISOString().split('T')[0]}
               onChange={onWebDateChange}
-              style={{ flex: 2, padding: 10, borderRadius: 8, border: '1px solid #d1d5db', fontSize: 16, backgroundColor: isDark ? '#1f2937' : '#fff', color: textColor }}
+              style={{ flex: 2, padding: 10, borderRadius: 8, border: `1px solid ${colors.inputBorder}`, fontSize: 16, backgroundColor: colors.inputBackground, color: textColor }}
             />
-            <input 
-              type="time" 
-              value={deadline.toTimeString().slice(0, 5)} 
+            <input
+              type="time"
+              value={deadline.toTimeString().slice(0, 5)}
               onChange={onWebTimeChange}
-              style={{ flex: 1, padding: 10, borderRadius: 8, border: '1px solid #d1d5db', fontSize: 16, backgroundColor: isDark ? '#1f2937' : '#fff', color: textColor }}
+              style={{ flex: 1, padding: 10, borderRadius: 8, border: `1px solid ${colors.inputBorder}`, fontSize: 16, backgroundColor: colors.inputBackground, color: textColor }}
             />
           </View>
         ) : (
           // Для телефонов используем DateTimePicker
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            <Pressable onPress={() => setShowDatePicker(true)} style={[styles.dateBtn, { borderColor: isDark ? '#374151' : '#d1d5db' }]}>
+            <Pressable onPress={() => setShowDatePicker(true)} style={[styles.dateBtn, { borderColor: colors.inputBorder }]}>
               <Text style={{ color: textColor }}>📅 {formattedDate}</Text>
             </Pressable>
-            <Pressable onPress={() => setShowTimePicker(true)} style={[styles.dateBtn, { borderColor: isDark ? '#374151' : '#d1d5db' }]}>
+            <Pressable onPress={() => setShowTimePicker(true)} style={[styles.dateBtn, { borderColor: colors.inputBorder }]}>
               <Text style={{ color: textColor }}>⏰ {formattedTime}</Text>
             </Pressable>
           </View>
@@ -199,11 +200,11 @@ export default function CreateTaskScreen() {
         {members.map(m => (
           <View key={m.user_id} style={styles.assigneeRow}>
             <Text style={{ color: textColor }}>{m.full_name}</Text>
-            <Switch 
-              value={selectedAssignees.includes(m.user_id)} 
-              onValueChange={() => setSelectedAssignees(prev => 
+            <Switch trackColor={{ false: colors.buttonGray, true: colors.buttonPrimary }}
+              value={selectedAssignees.includes(m.user_id)}
+              onValueChange={() => setSelectedAssignees(prev =>
                 prev.includes(m.user_id) ? prev.filter(id => id !== m.user_id) : [...prev, m.user_id]
-              )} 
+              )}
             />
           </View>
         ))}
@@ -216,13 +217,13 @@ export default function CreateTaskScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { padding: 16, gap: 12, paddingBottom: 40 },
-  aiBox: { backgroundColor: '#f3e8ff', padding: 12, borderRadius: 8, gap: 8 },
-  aiTitle: { fontSize: 16, fontWeight: '700', color: '#7e22ce' },
+  aiBox: { backgroundColor: colors.card, padding: 12, borderRadius: 8, gap: 8 },
+  aiTitle: { fontSize: 16, fontWeight: '700', color: colors.link },
   label: { fontSize: 14, fontWeight: '600', marginTop: 8 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
-  assigneeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' },
+  assigneeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: colors.border },
   dateBtn: { flex: 1, borderWidth: 1, borderRadius: 8, padding: 12, alignItems: 'center' },
 });

@@ -19,10 +19,9 @@ const statuses: TaskStatus[] = ['todo', 'in_progress', 'done'];
 export default function TaskDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { currentTeamId } = useTeam();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { colors } = useTheme();
   const { tasks, refresh } = useTasks(currentTeamId);
-  
+
   const task = tasks.find(t => t.id === id);
 
   const [comments, setComments] = useState<CommentOut[]>([]);
@@ -123,9 +122,9 @@ export default function TaskDetailsScreen() {
 
   if (!task) return <Screen><Text style={{ padding: 16 }}>Загрузка...</Text></Screen>;
 
-  const textColor = isDark ? '#f9fafb' : '#111827';
-  const mutedColor = isDark ? '#9ca3af' : '#6b7280';
-  const bgColor = isDark ? '#1f2937' : '#fff';
+  const textColor = colors.text;
+  const mutedColor = colors.textMuted;
+  const bgColor = colors.card;
 
   return (
     <Screen>
@@ -137,12 +136,12 @@ export default function TaskDetailsScreen() {
             <Text style={{ fontSize: 20 }}>✏️</Text>
           </Pressable>
         </View>
-        
+
         <Text style={[styles.desc, { color: mutedColor }]}>{task.description || 'Без описания'}</Text>
 
         <View style={styles.metaRow}>
           <Text style={[styles.meta, { color: mutedColor }]}>Дедлайн: {formatDeadline(task.deadline)}</Text>
-          <Badge label={priorityLabel[task.priority]} />
+          <Badge color={colors.priority[task.priority]?.text} label={priorityLabel[task.priority]} />
         </View>
 
         <Text style={[styles.label, { color: textColor }]}>Статус</Text>
@@ -164,9 +163,9 @@ export default function TaskDetailsScreen() {
         ))}
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 8 }}>
           <TextInput
-            style={[styles.input, { flex: 1, color: textColor, borderColor: isDark ? '#374151' : '#d1d5db' }]}
+            style={[styles.input, { flex: 1, color: textColor, backgroundColor: colors.inputBackground, borderColor: colors.inputBorder }]}
             placeholder="Новая подзадача..."
-            placeholderTextColor={mutedColor}
+            placeholderTextColor={colors.placeholder}
             value={newSubtask}
             onChangeText={setNewSubtask}
           />
@@ -179,7 +178,7 @@ export default function TaskDetailsScreen() {
           const url = f.file_url.startsWith('http') ? f.file_url : `${baseUrl}${f.file_url}`;
           return (
             <Pressable key={f.id} onPress={() => Linking.openURL(url)} style={{ paddingVertical: 8 }}>
-              <Text style={{ color: '#2563eb', textDecorationLine: 'underline' }}>📎 {f.filename}</Text>
+              <Text style={{ color: colors.link, textDecorationLine: 'underline' }}>📎 {f.filename}</Text>
             </Pressable>
           );
         })}
@@ -196,9 +195,9 @@ export default function TaskDetailsScreen() {
         )}
 
         <TextInput
-          style={[styles.input, { color: textColor, borderColor: isDark ? '#374151' : '#d1d5db' }]}
+          style={[styles.input, { color: textColor, backgroundColor: colors.inputBackground, borderColor: colors.inputBorder }]}
           placeholder="Написать комментарий..."
-          placeholderTextColor={mutedColor}
+          placeholderTextColor={colors.placeholder}
           value={commentText}
           onChangeText={setCommentText}
           multiline

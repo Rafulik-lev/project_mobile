@@ -1,8 +1,11 @@
+import type { ThemeColors } from '@/theme/colors';
+import { useThemedStyles } from '@/context/ThemeContext';
 import { View, Text, StyleSheet } from 'react-native';
 import { Card } from '@/components/ui/Card';
 import type { AITaskDraft } from '@/types/ai';
 
 export function AIDraftPreview({ draft }: { draft: AITaskDraft }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Card>
       <Text style={styles.title}>{draft.title}</Text>
@@ -14,8 +17,8 @@ export function AIDraftPreview({ draft }: { draft: AITaskDraft }) {
   );
 }
 
-const styles = StyleSheet.create({
-  title: { fontSize: 16, fontWeight: '700' },
-  text: { color: '#374151' },
-  meta: { color: '#6b7280', fontSize: 13 },
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  title: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  text: { color: colors.text },
+  meta: { color: colors.textMuted, fontSize: 13 },
 });

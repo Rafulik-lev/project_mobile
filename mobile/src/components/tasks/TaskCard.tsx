@@ -1,21 +1,19 @@
-import { Pressable, Text, View, StyleSheet, Platform } from 'react-native';
-import { Card } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
-import type { TaskOut, TaskStatus } from '@/types/task';
-import { formatDeadline, priorityLabel } from '@/lib/format';
-import { useTheme } from '@/context/ThemeContext';
+import type { ThemeColors } from '@/theme/colors';
+import { Pressable, Text, View, StyleSheet, Platform } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
-const priorityColor: Record<string, string> = {
-  low: '#10b981',
-  medium: '#f59e0b',
-  high: '#ef4444',
-};
+import { Card } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 
-const statusInfo: Record<string, { label: string; color: string }> = {
-  todo: { label: 'К выполнению', color: '#64748b' },
-  in_progress: { label: 'В работе', color: '#2563eb' },
-  done: { label: 'Готово', color: '#10b981' },
+import type { TaskOut, TaskStatus } from "@/types/task";
+import { formatDeadline, statusLabel } from "@/lib/format";
+import { useTheme, useThemedStyles } from '@/context/ThemeContext';
+
+const priorityInfo = {
+  low: { label: "Не срочно" },
+  medium: { label: "Средний" },
+  high: { label: "Срочно" },
 };
 
 type Props = {
@@ -25,253 +23,206 @@ type Props = {
   onApprove?: (id: string) => void;
 };
 
-export function TaskCard({
-  task,
-  onPress,
-  onChangeStatus,
-  onApprove,
-}: Props) {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+export function TaskCard({ task, onPress, onChangeStatus, onApprove }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
+  const textColor = colors.text;
+  const mutedColor = colors.textMuted;
+  const priorityColors = colors.priority[task.priority] || colors.priority.medium;
+  const priority = priorityInfo[task.priority] || priorityInfo.medium;
 
   const isOverdue =
     !!task.deadline &&
     new Date(task.deadline) < new Date() &&
-    task.status !== 'done';
+    task.status !== "done";
 
   const myId =
-    Platform.OS === 'web' && typeof localStorage !== 'undefined'
-      ? localStorage.getItem('userId')
+    Platform.OS === "web" && typeof localStorage !== "undefined"
+      ? localStorage.getItem("userId")
       : null;
 
   const myApproval = task.approvals?.find(
-    approval => approval.user_id === myId,
+    (approval) => approval.user_id === myId,
   );
-  const currentStatusInfo = statusInfo[task.status] || {
-  label: 'Неизвестный статус',
-  color: '#64748b',
-};
-
-  const colors = {
-    background: isDark ? '#1f2937' : '#ffffff',
-    text: isDark ? '#f9fafb' : '#111827',
-    muted: isDark ? '#9ca3af' : '#6b7280',
-    border: isDark ? '#374151' : '#e5e7eb',
-  };
 
   return (
-    <Pressable onPress={onPress}>
-      <Card
-        style={[
-          styles.card,
-          {
-            backgroundColor: colors.background,
-            borderColor: colors.border,
-          },
-        ]}
-      >
-        {/* Статус и приоритет */}
-        <View style={styles.topRow}>
-          <View
-            style={[
-              styles.statusDot,
-              { backgroundColor: statusInfo[task.status].color },
-            ]}
+    <Card
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+        },
+      ]}
+    >
+      <Pressable onPress={onPress}>
+        <View style={styles.statusRow}>
+          <Text
+            style={[styles.status, { color: colors.link }]}
+          >
+            {statusLabel[task.status] || "Неизвестный статус"}
+          </Text>
+
+          {task.scope === "global" && (
+            <Ionicons name="globe-outline" size={17} color={colors.link} />
+          )}
+        </View>
+
+        <Text style={[styles.title, { color: textColor }]} numberOfLines={2}>
+          {task.title}
+        </Text>
+
+        {task.description ? (
+          <Text
+            style={[styles.description, { color: mutedColor }]}
+            numberOfLines={2}
+          >
+            {task.description}
+          </Text>
+        ) : null}
+
+        <View style={styles.deadlineRow}>
+          <Ionicons
+            name="time-outline"
+            size={15}
+            color={isOverdue ? colors.danger : mutedColor}
           />
 
           <Text
             style={[
-              styles.statusText,
-              { color: statusInfo[task.status].color },
-            ]}
-            numberOfLines={1}
-          >
-            {statusInfo[task.status].label}
-          </Text>
-
-          {task.scope === 'global' && (
-            <Text style={styles.globalIcon}>🌍</Text>
-          )}
-        </View>
-
-        {/* Название */}
-        <Text
-          style={[styles.title, { color: colors.text }]}
-          numberOfLines={3}
-        >
-          {task.title}
-        </Text>
-
-        {/* Описание */}
-        {task.description ? (
-          <Text
-            style={[styles.description, { color: colors.muted }]}
-            numberOfLines={3}
-          >
-            {task.description}
-          </Text>
-        ) : (
-          <Text style={[styles.noDescription, { color: colors.muted }]}>
-            Без описания
-          </Text>
-        )}
-
-        {/* Срок */}
-        <View style={styles.deadlineRow}>
-          <Text style={styles.deadlineIcon}>◷</Text>
-
-          <Text
-            style={[
               styles.deadline,
-              { color: isOverdue ? '#ef4444' : colors.muted },
+              { color: isOverdue ? colors.danger : mutedColor },
             ]}
-            numberOfLines={1}
           >
             {formatDeadline(task.deadline)}
           </Text>
         </View>
 
-        {/* Приоритет */}
-        <View style={styles.priorityRow}>
-          <Badge
-            label={priorityLabel[task.priority]}
-            color={priorityColor[task.priority]}
+        <View style={styles.priority}>
+          <View
+            style={[styles.priorityDot, { backgroundColor: priorityColors.dot }]}
           />
+
+          <Text style={[styles.priorityText, { color: priorityColors.text }]}>
+            {priority.label}
+          </Text>
         </View>
+      </Pressable>
 
-        {/* Действия */}
-        <View style={[styles.actions, { borderTopColor: colors.border }]}>
-          {task.status === 'todo' && (
+      {onChangeStatus && (
+        <View style={styles.actions}>
+          {task.status === "todo" && (
             <Button
-              title="▶ В работу"
+              title="В работу"
               variant="ghost"
-              onPress={() => onChangeStatus?.(task.id, 'in_progress')}
+              onPress={() => onChangeStatus(task.id, "in_progress")}
             />
           )}
 
-          {task.status === 'in_progress' && (
+          {task.status === "in_progress" && (
             <Button
-              title="✓ Завершить"
+              title="Завершить"
               variant="ghost"
-              onPress={() => onChangeStatus?.(task.id, 'done')}
+              onPress={() => onChangeStatus(task.id, "done")}
             />
           )}
 
-          {task.status === 'done' && (
+          {task.status === "done" && (
             <Button
-              title="↩ Вернуть"
+              title="Вернуть"
               variant="ghost"
-              onPress={() => onChangeStatus?.(task.id, 'todo')}
+              onPress={() => onChangeStatus(task.id, "todo")}
             />
           )}
         </View>
+      )}
 
-        {/* Подтверждение глобальной задачи */}
-        {!task.is_approved &&
-          task.approvals &&
-          task.approvals.length > 0 && (
-            <View style={styles.approval}>
-              <Badge
-                label={`Голосование: ${task.approvals.filter(a => a.is_approved).length}/${task.approvals.length}`}
-                color="#f59e0b"
-              />
+      {!task.is_approved && task.approvals?.length > 0 && (
+        <View style={styles.approval}>
+          <Badge
+            label={`Голоса: ${
+              task.approvals.filter((a) => a.is_approved).length
+            }/${task.approvals.length}`}
+            color={colors.warningText}
+          />
 
-              {(!myApproval || !myApproval.is_approved) && onApprove && (
-                <Button
-                  title="✓ Подтвердить"
-                  variant="ghost"
-                  onPress={() => onApprove(task.id)}
-                />
-              )}
-            </View>
+          {(!myApproval || !myApproval.is_approved) && onApprove && (
+            <Button
+              title="Подтвердить"
+              variant="ghost"
+              onPress={() => onApprove(task.id)}
+            />
           )}
-      </Card>
-    </Pressable>
+        </View>
+      )}
+    </Card>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   card: {
+    borderRadius: 13,
     borderWidth: 1,
-    borderRadius: 16,
     padding: 12,
-    minHeight: 220,
+    elevation: 3,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 3 },
   },
-
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 12,
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 5,
   },
-
-  statusDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-
-  statusText: {
+  status: {
     flex: 1,
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: "600",
   },
-
-  globalIcon: {
-    fontSize: 13,
-  },
-
   title: {
-    fontSize: 15,
-    fontWeight: '700',
-    lineHeight: 20,
-    minHeight: 40,
+    fontSize: 17,
+    fontWeight: "700",
+    marginTop: 25,
+    minHeight: 42,
   },
-
   description: {
     fontSize: 12,
+    marginBottom: 8,
     lineHeight: 17,
-    marginTop: 7,
-    minHeight: 34,
   },
-
-  noDescription: {
-    fontSize: 12,
-    fontStyle: 'italic',
-    marginTop: 7,
-    minHeight: 34,
-  },
-
   deadlineRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 5,
-    marginTop: 12,
+    marginTop: 8,
   },
-
-  deadlineIcon: {
-    fontSize: 15,
-    color: '#9ca3af',
-  },
-
   deadline: {
     flex: 1,
     fontSize: 11,
   },
-
-  priorityRow: {
-    alignItems: 'flex-start',
-    marginTop: 10,
+  priority: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 12,
   },
-
+  priorityDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  priorityText: {
+    fontSize: 12,
+    fontWeight: "600",
+  },
   actions: {
-    borderTopWidth: 1,
-    marginTop: 10,
-    paddingTop: 7,
+    marginTop: 6,
   },
-
   approval: {
-    gap: 8,
     marginTop: 8,
+    gap: 6,
   },
 });

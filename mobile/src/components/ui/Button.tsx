@@ -38,13 +38,15 @@ export function Button({
     variant === 'danger'
       ? colors.danger
       : variant === 'primary'
-        ? colors.primary
+        ? colors.buttonPrimary
         : 'transparent';
 
   const textColor =
-    variant === 'danger' || variant === 'primary'
-      ? colors.white
-      : colors.primary;
+    variant === 'danger'
+      ? colors.dangerButtonText
+      : variant === 'primary'
+        ? colors.buttonText
+        : colors.link;
 
   const borderWidth = variant === 'outline' ? 1 : 0;
 
@@ -54,7 +56,7 @@ export function Button({
         styles.button,
         {
           backgroundColor,
-          borderColor: colors.primary,
+          borderColor: colors.link,
           borderWidth,
           opacity: disabled || loading ? 0.6 : 1,
         },

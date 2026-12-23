@@ -8,12 +8,12 @@ export function Input(props: TextInputProps) {
   return (
     <TextInput
       {...props}
-      placeholderTextColor={colors.textMuted}
+      placeholderTextColor={colors.placeholder}
       style={[
         styles.input,
         {
-          backgroundColor: colors.card,
-          borderColor: colors.border,
+          backgroundColor: colors.inputBackground,
+          borderColor: colors.inputBorder,
           color: colors.text,
         },
         props.style,

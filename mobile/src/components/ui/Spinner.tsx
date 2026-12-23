@@ -1,9 +1,11 @@
+import { useTheme } from '@/context/ThemeContext';
 import { ActivityIndicator, View, StyleSheet } from 'react-native';
 
 export function Spinner() {
+  const { colors } = useTheme();
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color="#2563eb" />
+      <ActivityIndicator size="large" color={colors.link} />
     </View>
   );
 }

@@ -1,7 +1,10 @@
+import type { ThemeColors } from '@/theme/colors';
+import { useThemedStyles } from '@/context/ThemeContext';
 import { View, Text, StyleSheet } from 'react-native';
 import type { MemberOut } from '@/types/team';
 
 export function MemberList({ members }: { members: MemberOut[] }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.container}>
       {members.map((m) => (
@@ -14,9 +17,9 @@ export function MemberList({ members }: { members: MemberOut[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { gap: 8 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#f3f4f6' },
-  name: { fontSize: 15 },
-  role: { color: '#6b7280' },
+  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.border },
+  name: { color: colors.text, fontSize: 15 },
+  role: { color: colors.textMuted },
 });

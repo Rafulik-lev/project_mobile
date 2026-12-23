@@ -1,49 +1,73 @@
 
 import { Tabs } from 'expo-router';
-import { useTheme } from '@/context/ThemeContext';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '@/context/ThemeContext';
 
 export default function MainLayout() {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-
-  const activeColor = '#1976D2';
-  const inactiveColor = '#8E8E93';
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
+      initialRouteName="teams"
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: activeColor,
-        tabBarInactiveTintColor: inactiveColor,
+        tabBarActiveTintColor: colors.tabActive,
+        tabBarInactiveTintColor: colors.tabInactive,
+        tabBarLabelPosition: 'below-icon',
         tabBarStyle: {
-          backgroundColor: isDark ? '#1C1C1E' : '#FFFFFF',
-          borderTopColor: isDark ? '#333333' : '#E5E5E5',
-          height: 65,
-          paddingBottom: 8,
-          paddingTop: 6,
+          backgroundColor: colors.tabBar,
+          borderTopWidth: 0,
+          height: 68 + insets.bottom,
+          paddingTop: 8,
+          paddingBottom: 8 + insets.bottom,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10,
+          fontWeight: '600',
         },
+        tabBarHideOnKeyboard: true,
       }}
     >
       <Tabs.Screen
         name="teams"
         options={{
-          title: 'Главная',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" size={size} color={color} />
+          title: 'Главный экран',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'home' : 'home-outline'}
+              size={25}
+              color={color}
+            />
           ),
         }}
       />
 
       <Tabs.Screen
-        name="tasks"
+        name="search"
         options={{
-          title: 'Задачи',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="checkbox-outline" size={size} color={color} />
+          title: 'Поиск',
+          tabBarIcon: ({ color }) => (
+            <Ionicons
+              name="search-outline"
+              size={25}
+              color={color}
+            />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="ai-assistant"
+        options={{
+          title: 'ИИ-Помощник',
+          tabBarIcon: ({ color }) => (
+            <Ionicons
+              name="sparkles-outline"
+              size={25}
+              color={color}
+            />
           ),
         }}
       />
@@ -52,18 +76,12 @@ export default function MainLayout() {
         name="notifications"
         options={{
           title: 'Уведомления',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="notifications-outline" size={size} color={color} />
-          ),
-        }}
-      />
-
-      <Tabs.Screen
-        name="manage"
-        options={{
-          title: 'Управление',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="settings-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'notifications' : 'notifications-outline'}
+              size={25}
+              color={color}
+            />
           ),
         }}
       />
@@ -72,10 +90,24 @@ export default function MainLayout() {
         name="profile"
         options={{
           title: 'Профиль',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'person' : 'person-outline'}
+              size={25}
+              color={color}
+            />
           ),
         }}
+      />
+
+      <Tabs.Screen
+        name="tasks"
+        options={{ href: null }}
+      />
+
+      <Tabs.Screen
+        name="roles"
+        options={{ href: null }}
       />
     </Tabs>
   );

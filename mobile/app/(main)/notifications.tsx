@@ -1,115 +1,292 @@
-import { useEffect, useState } from 'react';
-import { View, Text, FlatList, StyleSheet, RefreshControl, Pressable, Alert } from 'react-native';
-import { router } from 'expo-router';
-import { Screen } from '@/components/ui/Screen';
-import { Spinner } from '@/components/ui/Spinner';
-import { Button } from '@/components/ui/Button';
-import { useTheme } from '@/context/ThemeContext';
-import { useTeam } from '@/context/TeamContext';
-import { getMyNotifications, getUpcomingTasks } from '@/api/tasks';
-import { formatDeadline } from '@/lib/format';
-import { errorMessage } from '@/lib/errors';
-import type { NotificationOut } from '@/types/notifications';
-import type { TaskOut } from '@/types/task';
+import type { ThemeColors } from '@/theme/colors';
+import { useCallback, useRef, useState } from "react";
+import {
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  RefreshControl,
+  Pressable,
+  ActivityIndicator,
+} from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+
+import { Screen } from "@/components/ui/Screen";
+import { Button } from "@/components/ui/Button";
+import { useTheme, useThemedStyles } from '@/context/ThemeContext';
+import { useTeam } from "@/context/TeamContext";
+
+import { getMyNotifications, getUpcomingTasks } from "@/api/tasks";
+import { formatDeadline } from "@/lib/format";
+import { errorMessage } from "@/lib/errors";
+
+import type { NotificationOut } from "@/types/notifications";
+import type { TaskOut } from "@/types/task";
 
 export default function NotificationsScreen() {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { currentTeamId } = useTeam();
-  
+
   const [notifs, setNotifs] = useState<NotificationOut[]>([]);
   const [upcoming, setUpcoming] = useState<TaskOut[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const textColor = isDark ? '#f9fafb' : '#111827';
-  const mutedColor = isDark ? '#9ca3af' : '#6b7280';
-  const bgColor = isDark ? '#1f2937' : '#fff';
+  const requestId = useRef(0);
 
-  const load = async () => {
+  const load = useCallback(async () => {
+    const id = ++requestId.current;
+
     setLoading(true);
+    setError(null);
+
     try {
-      const [n, u] = await Promise.all([
+      const [notifications, tasks] = await Promise.all([
         getMyNotifications(),
-        currentTeamId ? getUpcomingTasks(currentTeamId) : Promise.resolve([])
+        currentTeamId ? getUpcomingTasks(currentTeamId) : Promise.resolve([]),
       ]);
-      setNotifs(n || []);
-      setUpcoming(u || []);
+
+      if (id !== requestId.current) return;
+
+      setNotifs(notifications || []);
+      setUpcoming(tasks || []);
     } catch (e) {
-      Alert.alert('Ошибка', errorMessage(e));
+      if (id === requestId.current) {
+        setError(errorMessage(e));
+      }
     } finally {
-      setLoading(false);
+      if (id === requestId.current) {
+        setLoading(false);
+      }
     }
-  };
+  }, [currentTeamId]);
 
-  useEffect(() => { load(); }, [currentTeamId]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
 
-  if (loading) return <Spinner />;
+      return () => {
+        requestId.current++;
+      };
+    }, [load]),
+  );
 
   const renderItem = ({ item }: { item: NotificationOut }) => (
-    <View style={[styles.card, { backgroundColor: bgColor }]}>
-      <Text style={[styles.message, { color: textColor }]}>{item.message}</Text>
-      <Text style={[styles.meta, { color: mutedColor }]}>
-        {new Date(item.created_at).toLocaleString('ru-RU')}
-      </Text>
+    <View style={[styles.card, { backgroundColor: colors.notificationCard }]}>
+      <Text style={styles.notificationTitle}>{item.message}</Text>
+
+      <View style={styles.dateRow}>
+        <Ionicons name="notifications-outline" size={15} color={colors.notificationText} />
+
+        <Text style={styles.dateText}>
+          {new Date(item.created_at).toLocaleString("ru-RU")}
+        </Text>
+      </View>
     </View>
   );
 
   return (
-    <Screen>
+    <Screen style={{ backgroundColor: colors.bg }}>
+      {/* Верхняя панель */}
+      <View style={[styles.header, { backgroundColor: colors.header }]}>
+        <Pressable
+          style={styles.backButton}
+          accessibilityLabel="На главный экран"
+          onPress={() => router.navigate("/(main)/teams")}
+        >
+          <Ionicons name="arrow-back" size={26} color={colors.headerText} />
+        </Pressable>
+
+        <Text style={styles.headerTitle}>Уведомления</Text>
+      </View>
+
       <FlatList
         data={notifs}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.container}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={loading}
+            onRefresh={load}
+            tintColor={colors.link}
+          />
+        }
         ListHeaderComponent={
           <View>
-            
-            {notifs.length > 0 && (
-              <Text style={[styles.sectionTitle, { color: mutedColor }]}>Системные</Text>
-            )}
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Дедлайны задач
+            </Text>
 
-            {/* Блок дедлайнов */}
-            {upcoming.length > 0 && (
-              <View style={{ marginTop: notifs.length > 0 ? 24 : 0 }}>
-                <Text style={[styles.sectionTitle, { color: mutedColor }]}>Дедлайны задач</Text>
-                {upcoming.map(t => (
-                  <Pressable 
-                    key={t.id} 
-                    onPress={() => router.push(`/(main)/tasks/${t.id}`)}
-                    style={[styles.card, { backgroundColor: bgColor, borderLeftColor: '#ef4444', borderLeftWidth: 4 }]}
-                  >
-                    <Text style={[styles.message, { color: textColor, fontWeight: '600' }]}>{t.title}</Text>
-                    <Text style={[styles.meta, { color: '#ef4444' }]}>
-                      ⏰ {formatDeadline(t.deadline)}
-                    </Text>
-                  </Pressable>
-                ))}
+            {error && (
+              <View style={styles.errorBox}>
+                <Text style={{ color: colors.danger }}>{error}</Text>
+
+                <Button title="Повторить" onPress={load} />
               </View>
             )}
 
-            {notifs.length === 0 && upcoming.length === 0 && (
+            {loading && upcoming.length === 0 && (
+              <ActivityIndicator
+                color={colors.link}
+                size="large"
+                style={{ marginVertical: 30 }}
+              />
+            )}
+
+            {/* Карточки дедлайнов */}
+            {upcoming.map((task) => (
+              <Pressable
+                key={task.id}
+                onPress={() => router.push(`/(main)/tasks/${task.id}`)}
+                style={({ pressed }) => [
+                  styles.card,
+                  {
+                    backgroundColor: colors.notificationCard,
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <Text style={styles.taskTitle} numberOfLines={2}>
+                  {task.title}
+                </Text>
+
+                <View style={styles.dateRow}>
+                  <Ionicons name="time-outline" size={15} color={colors.notificationText} />
+
+                  <Text style={styles.dateText}>
+                    {formatDeadline(task.deadline)}
+                  </Text>
+                </View>
+              </Pressable>
+            ))}
+
+            {!loading && !error && upcoming.length === 0 && (
               <View style={styles.emptyBox}>
-                <Text style={styles.emptyIcon}>📭</Text>
-                <Text style={[styles.emptyText, { color: mutedColor }]}>У вас нет новых уведомлений</Text>
+                <Ionicons
+                  name="calendar-outline"
+                  size={44}
+                  color={colors.textMuted}
+                />
+
+                <Text style={[styles.emptyText, { color: colors.textMuted }]}>
+                  Нет ближайших дедлайнов
+                </Text>
               </View>
+            )}
+
+            {notifs.length > 0 && (
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  styles.systemTitle,
+                  { color: colors.text },
+                ]}
+              >
+                Системные уведомления
+              </Text>
             )}
           </View>
         }
-        ListFooterComponent={<View style={{ height: 40 }} />}
       />
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { padding: 16 },
-  title: { fontSize: 24, fontWeight: '700', marginBottom: 16 },
-  sectionTitle: { fontSize: 14, fontWeight: '600', textTransform: 'uppercase', marginBottom: 8, marginTop: 8 },
-  card: { padding: 16, borderRadius: 10, marginBottom: 8, gap: 4 },
-  message: { fontSize: 15 },
-  meta: { fontSize: 12 },
-  emptyBox: { alignItems: 'center', marginTop: 60, gap: 12 },
-  emptyIcon: { fontSize: 48 },
-  emptyText: { fontSize: 16 },
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  header: {
+    height: 55,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 10,
+  },
+
+  backButton: {
+    width: 40,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  headerTitle: {
+    flex: 1,
+    color: colors.headerText,
+    fontSize: 26,
+    fontWeight: "400",
+    textAlign: "right",
+    marginRight: 4,
+  },
+
+  container: {
+    paddingHorizontal: 18,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+
+  sectionTitle: {
+    fontSize: 25,
+    fontWeight: "700",
+    marginBottom: 23,
+  },
+
+  systemTitle: {
+    marginTop: 20,
+    marginBottom: 15,
+    fontSize: 20,
+  },
+
+  card: {
+    minHeight: 60,
+    borderRadius: 10,
+    marginBottom: 11,
+    paddingHorizontal: 17,
+    paddingVertical: 10,
+    justifyContent: "center",
+    gap: 4,
+  },
+
+  taskTitle: {
+    color: colors.notificationText,
+    fontSize: 19,
+    fontWeight: "700",
+  },
+
+  notificationTitle: {
+    color: colors.notificationText,
+    fontSize: 16,
+    fontWeight: "600",
+  },
+
+  dateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+
+  dateText: {
+    color: colors.notificationText,
+    fontSize: 11,
+    fontWeight: "600",
+  },
+
+  emptyBox: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    paddingVertical: 35,
+  },
+
+  emptyText: {
+    fontSize: 15,
+    textAlign: "center",
+  },
+
+  errorBox: {
+    gap: 10,
+    marginBottom: 16,
+  },
 });

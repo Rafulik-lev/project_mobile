@@ -1,3 +1,4 @@
+import type { ThemeColors } from '@/theme/colors';
 import { useState } from 'react';
 import {
   View,
@@ -16,11 +17,12 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { login as apiLogin } from '@/api/auth';
 import { useAuth } from '@/context/AuthContext';
-import { useTheme } from '@/context/ThemeContext';
+import { useTheme, useThemedStyles } from '@/context/ThemeContext';
 
 export default function LoginScreen() {
   const { login } = useAuth();
   const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -46,7 +48,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen style={[styles.screen, { backgroundColor: colors.bg }]}>
+    <Screen style={[styles.screen, { backgroundColor: colors.authBackground }]}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -57,7 +59,7 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.card}>
-            <Text style={[styles.title, { color: colors.black }]}>
+            <Text style={[styles.title, { color: colors.text }]}>
               Логин
             </Text>
 
@@ -120,7 +122,7 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   screen: {
     flex: 1,
   },
@@ -141,7 +143,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 520,
     minHeight: 560,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
     borderRadius: 28,
     paddingHorizontal: 40,
     paddingTop: 38,
@@ -166,15 +168,15 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    color: '#303448',
+    color: colors.text,
     fontSize: 16,
     fontWeight: '600',
   },
 
   input: {
     minHeight: 54,
-    backgroundColor: '#F8FAFD',
-    borderColor: '#D7DCE6',
+    backgroundColor: colors.inputBackground,
+    borderColor: colors.inputBorder,
     borderRadius: 12,
     borderWidth: 1.5,
     paddingHorizontal: 16,
@@ -186,7 +188,7 @@ const styles = StyleSheet.create({
     minHeight: 54,
     marginTop: 58,
     borderRadius: 11,
-    backgroundColor: '#247BCF',
+    backgroundColor: colors.buttonPrimary,
   },
 
   submitText: {
@@ -207,7 +209,7 @@ const styles = StyleSheet.create({
   },
 
   linkAccent: {
-    color: '#174F9F',
+    color: colors.link,
     fontWeight: '700',
   },
 });

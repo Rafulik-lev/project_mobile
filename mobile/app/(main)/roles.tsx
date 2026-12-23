@@ -5,9 +5,9 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useTeam } from '@/context/TeamContext';
 import { useTheme } from '@/context/ThemeContext';
-import { 
-  getTeamRoles, createRole, updateRole, deleteRole, 
-  listMembers, inviteMember, changeMemberRole 
+import {
+  getTeamRoles, createRole, updateRole, deleteRole,
+  listMembers, inviteMember, changeMemberRole
 } from '@/api/teams';
 import { errorMessage } from '@/lib/errors';
 
@@ -23,14 +23,13 @@ const PERMISSIONS = [
 
 export default function RolesScreen() {
   const { currentTeamId, currentTeam } = useTeam();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-  const textColor = isDark ? '#f9fafb' : '#111827';
-  const mutedColor = isDark ? '#9ca3af' : '#6b7280';
+  const { colors } = useTheme();
+  const textColor = colors.text;
+  const mutedColor = colors.textMuted;
 
   const [roles, setRoles] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
-  
+
   // Стейт для создания/редактирования роли
   const [editingRoleId, setEditingRoleId] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -109,17 +108,17 @@ export default function RolesScreen() {
         {members.map(m => {
           const isOwner = currentTeam?.owner_id === m.user_id;
           return (
-            <View key={m.user_id} style={[styles.card, { backgroundColor: isDark ? '#1f2937' : '#fff' }]}>
+            <View key={m.user_id} style={[styles.card, { backgroundColor: colors.card }]}>
               <View style={styles.rowBetween}>
                 <Text style={{ color: textColor, fontWeight: '600' }}>{m.full_name} {isOwner && '👑'}</Text>
-                <Text style={{ color: isOwner ? '#f59e0b' : mutedColor }}>{isOwner ? 'Владелец' : (m.role?.name || 'Без роли')}</Text>
+                <Text style={{ color: isOwner ? colors.warningText : mutedColor }}>{isOwner ? 'Владелец' : (m.role?.name || 'Без роли')}</Text>
               </View>
               {!isOwner && (
                 <Button title="Сменить роль" variant="ghost" onPress={() => {
                   Alert.alert('Выберите роль', `Для ${m.full_name}`, roles.map(r => ({
                     text: r.name,
                     onPress: async () => {
-                      try { await changeMemberRole(currentTeamId, m.user_id, r.id); loadData(); } 
+                      try { await changeMemberRole(currentTeamId, m.user_id, r.id); loadData(); }
                       catch (e) { Alert.alert('Ошибка', errorMessage(e)); }
                     }
                   })));
@@ -133,20 +132,20 @@ export default function RolesScreen() {
         <Input placeholder="Email" value={inviteEmail} onChangeText={setInviteEmail} />
         <Button title="Пригласить" onPress={async () => {
           if (!inviteEmail.trim()) return;
-          try { await inviteMember(currentTeamId, inviteEmail.trim()); setInviteEmail(''); Alert.alert('Успех', 'Приглашение отправлено'); } 
+          try { await inviteMember(currentTeamId, inviteEmail.trim()); setInviteEmail(''); Alert.alert('Успех', 'Приглашение отправлено'); }
           catch (e) { Alert.alert('Ошибка', errorMessage(e)); }
         }} />
 
         <Text style={[styles.sectionTitle, { color: mutedColor, marginTop: 24 }]}>Роли команды</Text>
         {roles.map(r => (
-          <View key={r.id} style={[styles.card, { backgroundColor: isDark ? '#1f2937' : '#fff' }]}>
+          <View key={r.id} style={[styles.card, { backgroundColor: colors.card }]}>
             <View style={styles.rowBetween}>
               <Text style={{ color: textColor }}>{r.name} (Вес: {r.priority})</Text>
               <View style={{ flexDirection: 'row' }}>
                 <Button title="✏️" variant="ghost" onPress={() => onEdit(r)} />
                 {r.name !== 'Участник' && (
                   <Button title="🗑" variant="ghost" onPress={async () => {
-                    try { await deleteRole(currentTeamId, r.id); loadData(); } 
+                    try { await deleteRole(currentTeamId, r.id); loadData(); }
                     catch (e) { Alert.alert('Ошибка', errorMessage(e)); }
                   }} />
                 )}
@@ -161,14 +160,14 @@ export default function RolesScreen() {
         </Text>
         <Input placeholder="Название" value={name} onChangeText={setName} />
         <Input placeholder="Вес (число)" value={priority} onChangeText={setPriority} keyboardType="numeric" />
-        
+
         <Text style={[styles.label, { color: textColor }]}>Права:</Text>
         {PERMISSIONS.map(p => (
           <View key={p.key} style={styles.switchRow}>
             <Text style={{ color: textColor }}>{p.label}</Text>
-            <Switch 
-              value={!!permissions[p.key]} 
-              onValueChange={(val) => setPermissions(prev => ({ ...prev, [p.key]: val }))} 
+            <Switch trackColor={{ false: colors.buttonGray, true: colors.buttonPrimary }}
+              value={!!permissions[p.key]}
+              onValueChange={(val) => setPermissions(prev => ({ ...prev, [p.key]: val }))}
             />
           </View>
         ))}

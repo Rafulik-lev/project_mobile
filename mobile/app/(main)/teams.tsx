@@ -1,5 +1,6 @@
-
-import { useMemo, useState } from 'react';
+import type { ThemeColors } from '@/theme/colors';
+import { LinearGradient } from "expo-linear-gradient";
+import { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -8,47 +9,37 @@ import {
   StyleSheet,
   Pressable,
   TextInput,
-} from 'react-native';
-import { router } from 'expo-router';
+} from "react-native";
+import { router } from "expo-router";
 
-import { Screen } from '@/components/ui/Screen';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/ui/Button';
-import { useTeam } from '@/context/TeamContext';
-import { useTheme } from '@/context/ThemeContext';
-import { createTeam } from '@/api/teams';
-import { errorMessage } from '@/lib/errors';
+import { Screen } from "@/components/ui/Screen";
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
+import { useTeam } from "@/context/TeamContext";
+import { useTheme, useThemedStyles } from '@/context/ThemeContext';
+import { createTeam } from "@/api/teams";
+import { errorMessage } from "@/lib/errors";
 
 export default function TeamsScreen() {
   const { teams, currentTeamId, selectTeam, refresh } = useTeam();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
 
-  const [newTeamName, setNewTeamName] = useState('');
+  const [newTeamName, setNewTeamName] = useState("");
   const [creating, setCreating] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
-  const [search, setSearch] = useState('');
-
-  const colors = {
-    background: isDark ? '#111827' : '#FFFFFF',
-    card: isDark ? '#1F2937' : '#E3F2FD',
-    text: isDark ? '#F9FAFB' : '#111827',
-    muted: isDark ? '#9CA3AF' : '#64748B',
-    primary: '#1976D2',
-    secondary: '#90CAF9',
-    border: isDark ? '#374151' : '#D7E8F8',
-  };
+  const [search, setSearch] = useState("");
 
   const filteredTeams = useMemo(() => {
-    return teams.filter(team =>
-      team.name.toLowerCase().includes(search.trim().toLowerCase())
+    return teams.filter((team) =>
+      team.name.toLowerCase().includes(search.trim().toLowerCase()),
     );
   }, [teams, search]);
 
   const onCreateTeam = async () => {
     if (!newTeamName.trim()) {
-      Alert.alert('Внимание', 'Введите название проекта');
+      Alert.alert("Внимание", "Введите название проекта");
       return;
     }
 
@@ -59,14 +50,14 @@ export default function TeamsScreen() {
         name: newTeamName.trim(),
       });
 
-      setNewTeamName('');
+      setNewTeamName("");
       await refresh();
       selectTeam(newTeam.id);
       setShowCreateForm(false);
 
-      Alert.alert('Успех', 'Проект создан');
+      Alert.alert("Успех", "Проект создан");
     } catch (e) {
-      Alert.alert('Ошибка', errorMessage(e));
+      Alert.alert("Ошибка", errorMessage(e));
     } finally {
       setCreating(false);
     }
@@ -74,7 +65,7 @@ export default function TeamsScreen() {
 
   const openProject = (teamId: string) => {
     selectTeam(teamId);
-    router.push('/(main)/tasks');
+    router.push("/(main)/tasks");
   };
 
   return (
@@ -85,7 +76,7 @@ export default function TeamsScreen() {
         <Pressable
           onPress={() => {
             setShowSearch(!showSearch);
-            setSearch('');
+            setSearch("");
           }}
           style={styles.searchButton}
         >
@@ -94,7 +85,7 @@ export default function TeamsScreen() {
       </View>
 
       <ScrollView
-        style={{ backgroundColor: colors.background }}
+        style={{ backgroundColor: colors.bg }}
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
@@ -103,8 +94,8 @@ export default function TeamsScreen() {
             style={[
               styles.searchBox,
               {
-                backgroundColor: colors.card,
-                borderColor: colors.border,
+                backgroundColor: colors.inputBackground,
+                borderColor: colors.inputBorder,
               },
             ]}
           >
@@ -112,12 +103,12 @@ export default function TeamsScreen() {
               value={search}
               onChangeText={setSearch}
               placeholder="Поиск проектов..."
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.placeholder}
               style={[styles.searchInput, { color: colors.text }]}
               autoFocus
             />
-            <Pressable onPress={() => setSearch('')}>
-              <Text style={{ color: colors.muted, fontSize: 20 }}>×</Text>
+            <Pressable onPress={() => setSearch("")}>
+              <Text style={{ color: colors.textMuted, fontSize: 20 }}>×</Text>
             </Pressable>
           </View>
         )}
@@ -130,7 +121,7 @@ export default function TeamsScreen() {
           onPress={() => setShowCreateForm(!showCreateForm)}
         >
           <Text style={styles.addButtonText}>
-            {showCreateForm ? '−  Закрыть форму' : '+  Добавить новый проект'}
+            {showCreateForm ? "−  Закрыть форму" : "+  Добавить новый проект"}
           </Text>
         </Pressable>
 
@@ -155,7 +146,7 @@ export default function TeamsScreen() {
             />
 
             <Button
-              title={creating ? 'Создаём...' : 'Создать проект'}
+              title={creating ? "Создаём..." : "Создать проект"}
               onPress={onCreateTeam}
               loading={creating}
             />
@@ -163,7 +154,7 @@ export default function TeamsScreen() {
         )}
 
         <View style={styles.projectsGrid}>
-          {filteredTeams.map(team => {
+          {filteredTeams.map((team) => {
             const isActive = currentTeamId === team.id;
 
             return (
@@ -179,11 +170,20 @@ export default function TeamsScreen() {
                   },
                 ]}
               >
+                <LinearGradient
+                  colors={colors.projectGradient}
+                  locations={[0.1, 0.325, 0.55, 0.775, 1]}
+                  start={{ x: 0, y: 0.75 }}
+                  end={{ x: 1, y: 0 }}
+                  style={[StyleSheet.absoluteFillObject, { borderRadius: 12 }]}
+                  pointerEvents="none"
+                />
+
                 <View style={styles.cardTop}>
                   <View
                     style={[
                       styles.projectCircle,
-                      { backgroundColor: colors.secondary },
+                      { backgroundColor: colors.projectLabel },
                     ]}
                   >
                     <Text style={styles.projectLetter}>
@@ -191,9 +191,7 @@ export default function TeamsScreen() {
                     </Text>
                   </View>
 
-                  {isActive && (
-                    <View style={styles.activeDot} />
-                  )}
+                  {isActive && <View style={styles.activeDot} />}
                 </View>
 
                 <View style={styles.cardBottom}>
@@ -205,9 +203,7 @@ export default function TeamsScreen() {
                   </Text>
 
                   <View style={styles.projectBadge}>
-                    <Text style={styles.projectBadgeText}>
-                      {team.name}
-                    </Text>
+                    <Text style={styles.projectBadgeText}>{team.name}</Text>
                   </View>
                 </View>
               </Pressable>
@@ -221,7 +217,7 @@ export default function TeamsScreen() {
             <Text style={[styles.emptyTitle, { color: colors.text }]}>
               Проекты не найдены
             </Text>
-            <Text style={[styles.emptyDescription, { color: colors.muted }]}>
+            <Text style={[styles.emptyDescription, { color: colors.textMuted }]}>
               Создайте новый проект или измените поисковый запрос.
             </Text>
           </View>
@@ -231,31 +227,31 @@ export default function TeamsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   topBar: {
     height: 54,
-    backgroundColor: '#174EA6',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    backgroundColor: colors.header,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 18,
   },
 
   topBarTitle: {
-    color: '#FFFFFF',
+    color: colors.headerText,
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: "700",
   },
 
   searchButton: {
     width: 42,
     height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   searchIcon: {
-    color: '#FFFFFF',
+    color: colors.headerText,
     fontSize: 32,
   },
 
@@ -265,20 +261,20 @@ const styles = StyleSheet.create({
   },
 
   addButton: {
-    backgroundColor: '#1976D2',
+    backgroundColor: colors.buttonPrimary,
     marginHorizontal: 16,
     marginBottom: 66,
     minHeight: 42,
     borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: 12,
   },
 
   addButtonText: {
-    color: '#FFFFFF',
+    color: colors.buttonText,
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: "700",
   },
 
   searchBox: {
@@ -288,8 +284,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 10,
     paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
 
   searchInput: {
@@ -309,48 +305,48 @@ const styles = StyleSheet.create({
 
   sectionTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: "700",
   },
 
   projectsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
     paddingHorizontal: 20,
     rowGap: 22,
   },
 
   projectCard: {
-    width: '47%',
+    width: "47%",
     height: 126,
     padding: 12,
     borderRadius: 13,
     borderWidth: 1,
-    justifyContent: 'space-between',
-    elevation: 4,
-    shadowColor: '#000000',
-    shadowOpacity: 0.16,
+    justifyContent: "space-between",
+    elevation: 5,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.23,
     shadowRadius: 4,
-    shadowOffset: { width: 0, height: 3 },
+    shadowOffset: { width: 0, height: 4 },
   },
 
   cardTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
 
   projectCircle: {
     width: 25,
     height: 25,
     borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   projectLetter: {
-    color: '#174EA6',
-    fontWeight: '800',
+    color: colors.projectLabelText,
+    fontWeight: "800",
     fontSize: 13,
   },
 
@@ -358,38 +354,38 @@ const styles = StyleSheet.create({
     width: 9,
     height: 9,
     borderRadius: 5,
-    backgroundColor: '#1976D2',
+    backgroundColor: colors.success,
   },
 
   cardBottom: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: 5,
   },
 
   projectName: {
     flex: 1,
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: "800",
   },
 
   projectBadge: {
-    backgroundColor: '#1976D2',
+    backgroundColor: colors.projectLabel,
     borderRadius: 18,
     paddingHorizontal: 9,
     paddingVertical: 5,
-    maxWidth: '55%',
+    maxWidth: "55%",
   },
 
   projectBadgeText: {
-    color: '#FFFFFF',
+    color: colors.projectLabelText,
     fontSize: 10,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 
   emptyCard: {
-    alignItems: 'center',
+    alignItems: "center",
     padding: 28,
   },
 
@@ -400,12 +396,12 @@ const styles = StyleSheet.create({
 
   emptyTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: 7,
   },
 
   emptyDescription: {
     fontSize: 13,
-    textAlign: 'center',
+    textAlign: "center",
   },
 });

@@ -1,3 +1,5 @@
+import type { ThemeColors } from '@/theme/colors';
+import { useThemedStyles } from '@/context/ThemeContext';
 import { useState } from 'react';
 import {
   View,
@@ -18,6 +20,7 @@ import { register, login as apiLogin } from '@/api/auth';
 import { useAuth } from '@/context/AuthContext';
 
 export default function RegisterScreen() {
+  const styles = useThemedStyles(createStyles);
   const { login } = useAuth();
 
   const [email, setEmail] = useState('');
@@ -140,10 +143,10 @@ export default function RegisterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#E3F2FD',
+    backgroundColor: colors.authBackground,
   },
 
   flex: {
@@ -162,7 +165,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 520,
     minHeight: 560,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
     borderRadius: 28,
     paddingHorizontal: 32,
     paddingTop: 34,
@@ -171,14 +174,14 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    color: '#20243A',
+    color: colors.text,
     fontSize: 34,
     lineHeight: 42,
     fontWeight: '700',
   },
 
   subtitle: {
-    color: '#777D8D',
+    color: colors.textMuted,
     fontSize: 15,
     lineHeight: 21,
     marginTop: 2,
@@ -195,15 +198,15 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    color: '#303448',
+    color: colors.text,
     fontSize: 15,
     fontWeight: '600',
   },
 
   input: {
     minHeight: 52,
-    backgroundColor: '#F8FAFD',
-    borderColor: '#D7DCE6',
+    backgroundColor: colors.inputBackground,
+    borderColor: colors.inputBorder,
     borderRadius: 12,
     borderWidth: 1.5,
     paddingHorizontal: 15,
@@ -215,7 +218,7 @@ const styles = StyleSheet.create({
     minHeight: 54,
     marginTop: 54,
     borderRadius: 11,
-    backgroundColor: '#247BCF',
+    backgroundColor: colors.buttonPrimary,
   },
 
   submitText: {
@@ -231,12 +234,12 @@ const styles = StyleSheet.create({
   },
 
   linkText: {
-    color: '#777D8D',
+    color: colors.textMuted,
     fontSize: 15,
   },
 
   linkAccent: {
-    color: '#174F9F',
+    color: colors.link,
     fontSize: 15,
     fontWeight: '700',
   },

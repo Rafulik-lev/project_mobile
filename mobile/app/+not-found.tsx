@@ -4,21 +4,20 @@ import { useTheme } from '@/context/ThemeContext';
 import { Button } from '@/components/ui/Button';
 
 export default function NotFound() {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-  const textColor = isDark ? '#f9fafb' : '#111827';
-  const mutedColor = isDark ? '#9ca3af' : '#6b7280';
+  const { colors } = useTheme();
+  const textColor = colors.text;
+  const mutedColor = colors.textMuted;
 
   return (
     <>
       <Stack.Screen options={{ title: 'Ошибка', headerShown: false }} />
-      <View style={[styles.container, { backgroundColor: isDark ? '#111827' : '#f9fafb' }]}>
+      <View style={[styles.container, { backgroundColor: colors.bg }]}>
         <Text style={styles.icon}>🤔</Text>
         <Text style={[styles.title, { color: textColor }]}>Страница не найдена</Text>
         <Text style={[styles.subtitle, { color: mutedColor }]}>
           Возможно, вы перешли по неверной ссылке или страница была удалена.
         </Text>
-        
+
         <Link href="/(main)/tasks" asChild>
           <View style={{ width: '100%', marginTop: 20 }}>
             <Button title="Вернуться к задачам" />

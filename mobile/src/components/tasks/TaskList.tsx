@@ -1,3 +1,5 @@
+import type { ThemeColors } from '@/theme/colors';
+import { useThemedStyles } from '@/context/ThemeContext';
 import { FlatList, StyleSheet, Text, View, RefreshControl } from 'react-native';
 import { TaskCard } from '@/components/tasks/TaskCard';
 import type { TaskOut } from '@/types/task';
@@ -11,6 +13,7 @@ type Props = {
 };
 
 export function TaskList({ tasks, onRefresh, refreshing, onTaskPress, emptyText }: Props) {
+  const styles = useThemedStyles(createStyles);
   if (!tasks.length) {
     return (
       <View style={styles.empty}>
@@ -29,8 +32,8 @@ export function TaskList({ tasks, onRefresh, refreshing, onTaskPress, emptyText 
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   list: { padding: 16, gap: 12 },
   empty: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  emptyText: { color: '#6b7280' },
+  emptyText: { color: colors.textMuted },
 });
